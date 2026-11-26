@@ -1,0 +1,384 @@
+/* Patient progress page. Every class is prefixed prg-. */
+
+/* ===== Funnel strip: five steps in a row ===== */
+.prg-funnel-wrap {
+  container: prg-funnel / inline-size;
+}
+.prg-funnel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.prg-funnel > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-left: 1px solid var(--hair);
+}
+.prg-funnel > li:first-child {
+  border-left: 0;
+}
+.prg-funnel-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.prg-funnel-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--lav-strong);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.prg-funnel-label {
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.prg-funnel-num {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.prg-funnel-num b {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.prg-funnel-num small,
+.prg-funnel-note {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+.prg-funnel-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  overflow: hidden;
+}
+.prg-funnel-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--brand);
+  transition: width 0.3s ease;
+}
+
+/* Narrow card: one step per line, count on the right */
+@container prg-funnel (max-width: 760px) {
+  .prg-funnel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prg-funnel > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .prg-funnel > li:first-child {
+    border-top: 0;
+  }
+  .prg-funnel-num {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+  .prg-funnel-num b {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .prg-funnel-bar,
+  .prg-funnel-note {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ===== List card: tabs, toolbar ===== */
+.prg-card .tabs {
+  padding: 0 16px;
+}
+.prg-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.prg-search {
+  flex: 1 1 240px;
+  max-width: 340px;
+  min-width: 0;
+}
+.prg-count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Patient rows ===== */
+.prg-list-wrap {
+  container: prg-list / inline-size;
+}
+.prg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.prg-head,
+.prg-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(420px, 1.9fr) minmax(150px, 0.9fr) 132px;
+  align-items: center;
+  column-gap: 16px;
+}
+.prg-head {
+  height: 38px;
+  padding: 0 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+.prg-row {
+  grid-template-areas: 'who steps next act';
+  row-gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.prg-row:first-child {
+  border-top: 0;
+}
+.prg-row:hover {
+  background: var(--brand-soft);
+}
+.prg-who {
+  grid-area: who;
+  min-width: 0;
+}
+.prg-who > span:last-child {
+  min-width: 0;
+}
+.prg-who b,
+.prg-who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prg-who b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.prg-next {
+  grid-area: next;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.prg-next b {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.prg-next small {
+  font-size: 12px;
+  line-height: 16px;
+}
+.prg-next-cap {
+  display: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+.prg-act {
+  grid-area: act;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.prg-act .prg-btn {
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* ===== Five-dot stepper ===== */
+.prg-steps {
+  --prg-dot: 20px;
+  grid-area: steps;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  min-width: 0;
+}
+.prg-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+/* Line from the previous dot to this one */
+.prg-step::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--prg-dot) / 2 - 1px);
+  left: calc(-50% + var(--prg-dot) / 2 + 5px);
+  right: calc(50% + var(--prg-dot) / 2 + 5px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+.prg-step:first-child::before {
+  display: none;
+}
+.prg-done::before,
+.prg-skipped::before,
+.prg-current::before {
+  background: var(--brand);
+}
+.prg-dot {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--prg-dot);
+  height: var(--prg-dot);
+  border: 2px solid var(--line-2);
+  border-radius: 50%;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.prg-dot b {
+  font-weight: 700;
+}
+.prg-done .prg-dot,
+.prg-current .prg-dot {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.prg-current .prg-dot {
+  box-shadow: 0 0 0 3px var(--lav-strong);
+}
+.prg-skipped .prg-dot {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.prg-stuck .prg-current .prg-dot {
+  background: var(--red);
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px var(--red-soft);
+}
+.prg-step-label {
+  max-width: 100%;
+  padding: 0 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: break-word;
+}
+.prg-done .prg-step-label {
+  color: var(--ink-2);
+}
+.prg-current .prg-step-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.prg-stuck .prg-current .prg-step-label {
+  color: var(--red-ink);
+}
+
+/* Medium card: patient on top, stepper full width, next step beside its button */
+@container prg-list (max-width: 980px) {
+  .prg-head {
+    display: none;
+  }
+  .prg-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'who who'
+      'steps steps'
+      'next act';
+  }
+  .prg-next-cap {
+    display: block;
+  }
+  .prg-act .prg-btn {
+    width: auto;
+  }
+}
+
+/* Phone: smaller dots, only the current step keeps its label */
+@container prg-list (max-width: 520px) {
+  .prg-steps {
+    --prg-dot: 16px;
+  }
+  .prg-dot {
+    font-size: 10px;
+  }
+  .prg-dot svg {
+    width: 9px;
+    height: 9px;
+  }
+  .prg-step-label {
+    display: none;
+  }
+  .prg-current .prg-step-label {
+    display: block;
+    max-width: none;
+    padding: 0;
+    white-space: nowrap;
+  }
+  /* Keep the first and last labels inside the row */
+  .prg-step:first-child .prg-step-label {
+    align-self: flex-start;
+  }
+  .prg-step:last-child .prg-step-label {
+    align-self: flex-end;
+  }
+  .prg-current::before {
+    background: var(--brand);
+  }
+}
+
+@media (max-width: 640px) {
+  .prg-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .prg-count {
+    margin-left: 0;
+  }
+}

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, PhoneCall, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, Bell, FileBarChart } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, PhoneCall, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, Bell, FileBarChart, BookOpen, Route } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
@@ -12,6 +12,8 @@ import Reception from './pages/Reception';
 import Appointments from './pages/Appointments';
 import FollowUpCalendar from './pages/FollowUpCalendar';
 import Reports from './pages/Reports';
+import Guides from './pages/Guides';
+import PatientProgress from './pages/PatientProgress';
 import SeverePatients from './pages/SeverePatients';
 import Notifications from './pages/Notifications';
 import PatientDrawer from './PatientDrawer';
@@ -31,11 +33,13 @@ export const CARE_TABS = [
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
   { id: 'outreach', label: 'Outreach simulator', icon: PhoneCall },
   { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
+  { id: 'progress', label: 'Patient progress', icon: Route, page: PatientProgress },
   { id: 'analytics', label: 'Call analytics', icon: LineChart, group: 'Insights' },
   { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },
   { id: 'activity', label: 'Activity log', icon: History },
   { id: 'notifications', label: 'Notifications', icon: Bell, page: Notifications },
   { id: 'register', label: 'Register patient', icon: UserPlus, group: 'Manage' },
+  { id: 'guides', label: 'All guides', icon: BookOpen, page: Guides },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
