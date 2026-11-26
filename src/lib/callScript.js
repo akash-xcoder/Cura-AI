@@ -1,0 +1,111 @@
+import { addDays, todayISO, fmtDate } from './utils';
+
+// Builds a realistic AI voice-agent transcript for a given drop-off scenario,
+// plus the structured fields the "AI" extracts from it.
+export function buildCall(patient, reason) {
+  const first = patient.firstName;
+  const doc = patient.doctor;
+  const gap = gapPhrase(patient);
+  const preferred = addDays(todayISO(), reason === 'Symptoms Worsened' ? 0 : reason === 'Financial Concern' ? 5 : 3);
+
+  const opening = [
+    { s: 'ai', t: `Namaste, am I speaking with ${first} ${patient.lastName}?` },
+    { s: 'patient', t: 'Haan ji, speaking. Who is this?' },
+    { s: 'ai', t: `This is the Cura care assistant calling on behalf of ${doc}'s clinic. We noticed your ${gap} is overdue. Do you have two minutes?` },
+    { s: 'patient', t: 'Yes, tell me.' },
+  ];
+
+  const bodies = {
+    'Forgot / Busy': [
+      { s: 'patient', t: 'Sorry, it completely slipped my mind. Work has been very hectic this month.' },
+      { s: 'ai', t: 'I understand. Keeping this visit helps us make sure your treatment is working. Can I book you for a convenient time?' },
+      { s: 'patient', t: `Yes, ${fmtDate(preferred, { weekday: 'long' })} morning works for me.` },
+      { s: 'ai', t: `Done. I've noted ${fmtDate(preferred, { weekday: 'long', day: 'numeric', month: 'short' })}, morning slot. You'll get a WhatsApp confirmation shortly.` },
+    ],
+    'Transport Issue': [
+      { s: 'patient', t: 'Getting to the clinic is hard. My son works and there is nobody to bring me.' },
+      { s: 'ai', t: 'Thank you for telling me. The clinic can arrange a teleconsultation, or a morning slot when traffic is lighter. Which would help?' },
+      { s: 'patient', t: 'A morning slot on the weekend would be better, my son can come then.' },
+      { s: 'ai', t: `I'll request a weekend morning slot near ${fmtDate(preferred, { day: 'numeric', month: 'short' })} and ask the care team to confirm.` },
+    ],
+    'Financial Concern': [
+      { s: 'patient', t: 'Honestly, the tests and medicines are getting expensive. I was waiting till next month.' },
+      { s: 'ai', t: 'I understand. The care team can check if you are eligible for Ayushman Bharat or the clinic’s subsidised package. Would you like a call back about that?' },
+      { s: 'patient', t: 'Yes, that would really help.' },
+      { s: 'ai', t: 'I have logged this for the care coordinator. They will call you within two days to discuss options.' },
+    ],
+    'Feeling Better': [
+      { s: 'patient', t: 'I am feeling fine now, so I thought there is no need to come.' },
+      { s: 'ai', t: `That's good to hear. Even when you feel well, ${doc} needs to review your progress and adjust medicines safely. Can we call you next week to fix a time?` },
+      { s: 'patient', t: 'Okay, call me next week.' },
+      { s: 'ai', t: 'Noted. We will remind you next week. Please continue your medicines as prescribed.' },
+    ],
+    'Pending Labs': [
+      { s: 'patient', t: `I haven't done the ${patient.pendingLab || 'blood test'} yet, so I didn't book the follow-up.` },
+      { s: 'ai', t: 'No problem. You can do the test at any partner lab and upload the report from the WhatsApp link. Shall I book the follow-up after that?' },
+      { s: 'patient', t: `Yes, I'll get the test done tomorrow and come on ${fmtDate(preferred, { weekday: 'long' })}.` },
+      { s: 'ai', t: `Great. Follow-up noted for ${fmtDate(preferred, { day: 'numeric', month: 'short' })}. I'll send the upload link on WhatsApp.` },
+    ],
+    'Symptoms Worsened': [
+      { s: 'patient', t: 'Actually, for two days I have had chest tightness and some dizziness when I climb stairs.' },
+      { s: 'ai', t: 'Thank you for telling me. Is the tightness there right now, or does it spread to your arm, jaw or back?' },
+      { s: 'patient', t: 'It is mild now, but yesterday it went to my left arm for some time.' },
+      { s: 'ai', t: `This needs urgent attention. I am alerting ${doc} immediately. If the pain returns or gets worse, please go to the nearest emergency or call 108.` },
+      { s: 'patient', t: 'Okay, I understand.' },
+      { s: 'ai', t: 'The clinic will call you back within 30 minutes. Please keep your phone close.' },
+    ],
+  };
+
+  const closing = [
+    { s: 'patient', t: 'Thank you.' },
+    { s: 'ai', t: 'Take care. Goodbye.' },
+  ];
+
+  const transcript = [...opening, ...(bodies[reason] || bodies['Forgot / Busy']), ...closing];
+
+  const outcomeMap = {
+    'Forgot / Busy': 'Agreed to visit',
+    'Transport Issue': 'Agreed to visit',
+    'Pending Labs': 'Agreed to visit',
+    'Feeling Better': 'Remind to call',
+    'Financial Concern': 'Drop-off reason logged',
+    'Symptoms Worsened': 'Red flag escalated',
+  };
+
+  const summaries = {
+    'Forgot / Busy': `${first} forgot due to work and agreed to visit on ${fmtDate(preferred)}.`,
+    'Transport Issue': `${first} has no one to bring them. Requested a weekend morning slot.`,
+    'Financial Concern': `${first} is delaying care due to cost. Coordinator to discuss subsidy options.`,
+    'Feeling Better': `${first} feels well and skipped the visit. Asked to be called again next week.`,
+    'Pending Labs': `${first} will complete the ${patient.pendingLab || 'pending test'} and visit on ${fmtDate(preferred)}.`,
+    'Symptoms Worsened': `${first} reported chest tightness radiating to left arm with dizziness. Doctor alerted.`,
+  };
+
+  return {
+    transcript,
+    extracted: {
+      outcome: outcomeMap[reason],
+      reason,
+      redFlag: reason === 'Symptoms Worsened',
+      preferredDate: reason === 'Feeling Better' || reason === 'Financial Concern' ? null : preferred,
+      summary: summaries[reason],
+    },
+  };
+}
+
+export function gapPhrase(p) {
+  if (p.gapType === 'Pending Lab') return `${p.pendingLab || 'lab investigation'}`;
+  if (p.gapType === 'Missed Appointment') return 'appointment';
+  return 'follow-up visit';
+}
+
+export function whatsappMessage(p) {
+  const when = fmtDate(p.dueDate, { weekday: 'long', day: 'numeric', month: 'short' });
+  if (p.gapType === 'Pending Lab') {
+    return `Namaste ${p.firstName} 🙏\n\nThis is a reminder from ${p.doctor}'s clinic. Your ${p.pendingLab || 'lab test'} was due on ${when}.\n\nPlease reply:\n1️⃣ Confirm — I'll get it done\n2️⃣ Reschedule\n3️⃣ Upload report`;
+  }
+  if (p.gapType === 'Missed Appointment') {
+    return `Namaste ${p.firstName} 🙏\n\nWe missed you at ${p.doctor}'s clinic on ${when}. Regular visits help keep your ${p.condition.toLowerCase()} under control.\n\nPlease reply:\n1️⃣ Confirm a new visit\n2️⃣ Reschedule`;
+  }
+  return `Namaste ${p.firstName} 🙏\n\nYour follow-up with ${p.doctor} for ${p.condition.toLowerCase()} is due on ${when}.\n\nPlease reply:\n1️⃣ Confirm\n2️⃣ Reschedule`;
+}
