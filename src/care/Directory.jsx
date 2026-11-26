@@ -80,7 +80,7 @@ export default function Directory() {
                   <tr key={p.id} className={p.call?.redFlag && !p.reviewed ? 'row-flag' : ''}>
                     <td>
                       <button className="who" onClick={() => care.openDetail(p.id)}>
-                        <Avatar p={p} size={34} />
+                        <Avatar p={p} size={28} />
                         <span>
                           <b>{fullName(p)}</b>
                           <small className="muted">

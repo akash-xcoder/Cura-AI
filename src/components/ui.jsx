@@ -12,8 +12,15 @@ import { initials } from '../lib/utils';
 // Legacy tone -> AlignUI badge color
 const COLOR = { red: 'red', amber: 'orange', blue: 'blue', green: 'green', slate: 'gray', purple: 'purple' };
 function Pill({ tone = 'slate', children }) {
+  // Stripe: neutral/empty states are plain muted text, not a badge
+  if (tone === 'slate' || !COLOR[tone]) return <span className="pill-muted">{children}</span>;
   return (
-    <Badge.Root variant="lighter" color={COLOR[tone] || 'gray'} size="medium">
+    <Badge.Root
+      variant="lighter"
+      color={COLOR[tone]}
+      size="small"
+      className="stripe-badge whitespace-nowrap"
+    >
       {children}
     </Badge.Root>
   );
@@ -28,7 +35,7 @@ const BTN = {
   'outline-blue': ['primary', 'stroke'],
   'outline-amber': ['neutral', 'stroke', 'text-warning-base'],
   'outline-red': ['error', 'stroke'],
-  wa: ['primary', 'filled', '!bg-[#128c4a] hover:!bg-[#0f7a40]'],
+  wa: ['neutral', 'stroke', 'text-[#128c4a]'],
   amber: ['primary', 'filled', '!bg-warning-base hover:!bg-warning-dark'],
 };
 export const Btn = forwardRef(function Btn({ variant = 'ghost', size = 'medium', block, className, ...rest }, ref) {
@@ -38,7 +45,7 @@ export const Btn = forwardRef(function Btn({ variant = 'ghost', size = 'medium',
       ref={ref}
       variant={v}
       mode={m}
-      size={size === 'sm' ? 'xsmall' : 'small'}
+      size={size === 'sm' ? 'xxsmall' : 'xsmall'}
       className={cn(block && 'mt-3 w-full', extra, className)}
       {...rest}
     />

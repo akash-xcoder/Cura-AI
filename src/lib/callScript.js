@@ -1,4 +1,4 @@
-import { addDays, todayISO, fmtDate } from './utils';
+import { addDays, todayISO, fmtDate, parseISO, DROP_OFF_REASONS } from './utils';
 
 // Builds a realistic AI voice-agent transcript for a given drop-off scenario,
 // plus the structured fields the "AI" extracts from it.
@@ -99,13 +99,92 @@ export function gapPhrase(p) {
   return 'follow-up visit';
 }
 
-export function whatsappMessage(p) {
+export const LANGUAGES = [
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'हिंदी' },
+];
+
+export function whatsappMessage(p, lang = 'en') {
+  if (lang === 'hi') return whatsappHindi(p);
   const when = fmtDate(p.dueDate, { weekday: 'long', day: 'numeric', month: 'short' });
   if (p.gapType === 'Pending Lab') {
-    return `Namaste ${p.firstName} 🙏\n\nThis is a reminder from ${p.doctor}'s clinic. Your ${p.pendingLab || 'lab test'} was due on ${when}.\n\nPlease reply:\n1️⃣ Confirm — I'll get it done\n2️⃣ Reschedule\n3️⃣ Upload report`;
+    return `Namaste ${p.firstName} 🙏
+
+This is a reminder from ${p.doctor}'s clinic. Your ${p.pendingLab || 'lab test'} was due on ${when}.
+
+Please reply:
+1️⃣ Confirm — I'll get it done
+2️⃣ Reschedule
+3️⃣ Upload report 📎`;
   }
   if (p.gapType === 'Missed Appointment') {
-    return `Namaste ${p.firstName} 🙏\n\nWe missed you at ${p.doctor}'s clinic on ${when}. Regular visits help keep your ${p.condition.toLowerCase()} under control.\n\nPlease reply:\n1️⃣ Confirm a new visit\n2️⃣ Reschedule`;
+    return `Namaste ${p.firstName} 🙏
+
+We missed you at ${p.doctor}'s clinic on ${when}. Regular visits help keep your ${p.condition} under control.
+
+Please reply:
+1️⃣ Confirm a new visit
+2️⃣ Reschedule`;
   }
-  return `Namaste ${p.firstName} 🙏\n\nYour follow-up with ${p.doctor} for ${p.condition.toLowerCase()} is due on ${when}.\n\nPlease reply:\n1️⃣ Confirm\n2️⃣ Reschedule`;
+  return `Namaste ${p.firstName} 🙏
+
+Your follow-up with ${p.doctor} for ${p.condition} is due on ${when}.
+
+Please reply:
+1️⃣ Confirm
+2️⃣ Reschedule`;
+}
+
+function whatsappHindi(p) {
+  const when = parseISO(p.dueDate).toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  if (p.gapType === 'Pending Lab') {
+    return `नमस्ते ${p.firstName} 🙏
+
+${p.doctor} के क्लिनिक से रिमाइंडर: आपकी ${p.pendingLab || 'लैब'} जांच ${when} को होनी थी।
+
+कृपया जवाब दें:
+1️⃣ कन्फर्म — जांच करवा लूंगा/लूंगी
+2️⃣ समय बदलें
+3️⃣ रिपोर्ट अपलोड करें 📎`;
+  }
+  if (p.gapType === 'Missed Appointment') {
+    return `नमस्ते ${p.firstName} 🙏
+
+${when} को ${p.doctor} के क्लिनिक में आपकी अपॉइंटमेंट छूट गई। नियमित जांच से आपकी सेहत पर नज़र बनी रहती है।
+
+कृपया जवाब दें:
+1️⃣ नई अपॉइंटमेंट कन्फर्म करें
+2️⃣ समय बदलें`;
+  }
+  return `नमस्ते ${p.firstName} 🙏
+
+${p.doctor} के साथ आपका फॉलो-अप ${when} को है।
+
+कृपया जवाब दें:
+1️⃣ कन्फर्म
+2️⃣ समय बदलें`;
+}
+
+// Scenario the AI call simulator starts with for a patient
+export function defaultScenario(p) {
+  if (p.call?.reason) return p.call.reason;
+  if (p.gapType === 'Pending Lab') return 'Pending Labs';
+  const i = p.id.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0);
+  return DROP_OFF_REASONS[i % DROP_OFF_REASONS.length];
+}
+
+// The follow-up job an AI call leaves for the care team
+export function taskForCall(p, extracted) {
+  const name = `${p.firstName} ${p.lastName}`.trim();
+  const today = todayISO();
+  const map = {
+    'Forgot / Busy': [`Send visit confirmation on WhatsApp to ${name}`, 0],
+    'Transport Issue': [`Arrange a weekend morning slot or teleconsult for ${name}`, 1],
+    'Financial Concern': [`Call ${name} about Ayushman Bharat and subsidy options`, 2],
+    'Feeling Better': [`Call ${name} again to fix a visit`, 7],
+    'Pending Labs': [`Send the lab report upload link to ${name}`, 0],
+    'Symptoms Worsened': [`Confirm ${p.doctor} called back ${name} (red flag)`, 0],
+  };
+  const [text, inDays] = map[extracted.reason] || [`Follow up with ${name} after AI call`, 1];
+  return { text, due: addDays(today, inDays), patientId: p.id, source: 'AI call', urgent: !!extracted.redFlag };
 }
