@@ -6,11 +6,9 @@ import { AppProvider } from './store/AppContext';
 import './align.css';
 import './styles.css';
 
-// AlignUI themes via a `.dark` class; follow the OS setting
-const mq = window.matchMedia('(prefers-color-scheme: dark)');
-const syncTheme = () => document.documentElement.classList.toggle('dark', mq.matches);
-syncTheme();
-mq.addEventListener('change', syncTheme);
+// Always light mode (Stripe DESIGN.md is a light theme)
+document.documentElement.dataset.theme = 'light';
+document.documentElement.classList.remove('dark');
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
