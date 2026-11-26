@@ -5,6 +5,7 @@ import { whatsappMessage, taskForCall } from '../lib/callScript';
 
 const KEY = 'cura-ai-state-v3';
 const VERSION = 4;
+const DEMO_INSIGHTS = 2; // raise to hand saved demos a fresh batch of sample insights once
 const Ctx = createContext(null);
 
 // Older saved demos (v3) are upgraded in place so nobody loses their data
@@ -12,8 +13,8 @@ function migrate(s) {
   return {
     ...s,
     // demos saved before the second batch of insights get it once
-    alerts: s.insightsV2 ? s.alerts : [...extraInsights(), ...(s.alerts || [])],
-    insightsV2: true,
+    alerts: (s.demoInsights || 0) >= DEMO_INSIGHTS ? s.alerts : [...extraInsights(), ...(s.alerts || [])],
+    demoInsights: DEMO_INSIGHTS,
     version: VERSION,
     tasks: s.tasks || [],
     activity: s.activity || [],
@@ -260,6 +261,12 @@ function base(state, action) {
 
     case 'ACK_ALERT':
       return { ...state, alerts: state.alerts.map((a) => (a.id === action.id ? { ...a, ack: true } : a)) };
+
+    // Refill the insights feed with the sample batch (demo helper)
+    case 'ADD_DEMO_INSIGHTS': {
+      const known = new Set(state.patients.map((p) => p.id));
+      return { ...state, alerts: [...extraInsights().filter((a) => known.has(a.patientId)), ...state.alerts] };
+    }
 
     case 'ACK_ALL':
       return { ...state, alerts: state.alerts.map((a) => ({ ...a, ack: true })) };

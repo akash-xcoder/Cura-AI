@@ -123,7 +123,16 @@ export default function Overview() {
           flush
         >
           {alerts.length === 0 ? (
-            <EmptyState icon={CircleCheck} title="All caught up" description="New escalations from AI calls appear here." />
+            <EmptyState
+              icon={CircleCheck}
+              title="All caught up"
+              description="New escalations from AI calls appear here."
+              action={
+                <Btn variant="ghost" onClick={() => dispatch({ type: 'ADD_DEMO_INSIGHTS' })}>
+                  <Sparkles size={14} /> Add sample insights
+                </Btn>
+              }
+            />
           ) : (
             <ul className="insights">
               {alerts.slice(0, 8).map((a) => {

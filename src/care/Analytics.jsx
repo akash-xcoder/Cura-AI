@@ -170,7 +170,7 @@ export default function Analytics() {
           <h2>Drop-off reasons from AI calls</h2>
           <span className="muted small">{m.called} calls with a logged reason</span>
         </header>
-        <div style={{ width: '100%', height: 240 }}>
+        <div style={{ height: 240 }}>
           <ResponsiveContainer>
             <BarChart data={reasonData} layout="vertical" margin={{ left: 24, right: 24 }}>
               <CartesianGrid horizontal={false} stroke="var(--line)" />

@@ -50,7 +50,7 @@ export const Btn = forwardRef(function Btn({ variant = 'ghost', size = 'medium',
       variant={v}
       mode={m}
       size={size === 'sm' ? 'xxsmall' : 'xsmall'}
-      className={cn(block && 'mt-3 w-full', extra, className)}
+      className={cn('rounded-md', block && 'mt-3 w-full', extra, className)}
       {...rest}
     />
   );

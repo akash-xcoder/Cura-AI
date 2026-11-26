@@ -187,7 +187,7 @@ export function makeSeed() {
     activity: activity.map(({ day, time, ...rest }) => ({ id: uid('ac'), ...rest, at: `${fmtDate(day)}, ${time}` })),
     settings: { ...DEFAULT_SETTINGS },
     callsTriggered: 34,
-    insightsV2: true,
+    demoInsights: 2,
     version: 4,
   };
 }
