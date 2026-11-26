@@ -1,17 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
-import { makeSeed } from '../data/seed';
-import { addDays, todayISO, uid, fullName, nowStamp } from '../lib/utils';
-import { whatsappMessage } from '../lib/callScript';
+import { makeSeed, DEFAULT_SETTINGS } from '../data/seed';
+import { addDays, todayISO, uid, fullName, nowStamp, fmtDate, fmtHour } from '../lib/utils';
+import { whatsappMessage, taskForCall } from '../lib/callScript';
 
 const KEY = 'cura-ai-state-v3';
+const VERSION = 4;
 const Ctx = createContext(null);
+
+// Older saved demos (v3) are upgraded in place so nobody loses their data
+function migrate(s) {
+  return {
+    ...s,
+    version: VERSION,
+    tasks: s.tasks || [],
+    activity: s.activity || [],
+    settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) },
+  };
+}
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (s && s.version === 3 && Array.isArray(s.patients)) return s;
+      if (s && (s.version === 3 || s.version === VERSION) && Array.isArray(s.patients)) return migrate(s);
     }
   } catch (e) {
     /* storage unavailable — fall back to seed */
@@ -27,6 +39,10 @@ function updatePatient(state, id, fn) {
 
 function addTimeline(p, text, kind, date = todayISO()) {
   return { ...p, timeline: [...p.timeline, { date, text, kind }].sort((a, b) => a.date.localeCompare(b.date)) };
+}
+
+function newTask(fields) {
+  return { id: uid('t'), done: false, urgent: false, source: 'Manual', patientId: null, createdAt: nowStamp(), ...fields };
 }
 
 // Ensures the patient has one upcoming appointment on (date, start) with the given status
@@ -54,10 +70,9 @@ function confirmVisit(state, id, source) {
   const today = todayISO();
   const date = p.dueDate > today ? p.dueDate : addDays(today, 1);
   const appts = upsertAppt(state, p, date, 10, 'Confirmed');
-  const next = updatePatient({ ...state, appts }, id, (x) =>
+  return updatePatient({ ...state, appts }, id, (x) =>
     addTimeline({ ...x, status: 'Confirmed', dueDate: date }, `Visit confirmed via ${source}`, 'appointment'),
   );
-  return next;
 }
 
 function reschedule(state, id, date, start, source) {
@@ -69,7 +84,7 @@ function reschedule(state, id, date, start, source) {
   );
 }
 
-function reducer(state, action) {
+function base(state, action) {
   switch (action.type) {
     case 'ADD_PATIENT': {
       const p = action.patient;
@@ -82,7 +97,8 @@ function reducer(state, action) {
 
     case 'SEND_WHATSAPP':
       return updatePatient(state, action.id, (p) => {
-        const log = [...p.whatsapp.log, { from: 'clinic', text: whatsappMessage(p), time: nowStamp() }];
+        const lang = action.lang || state.settings.language;
+        const log = [...p.whatsapp.log, { from: 'clinic', text: whatsappMessage(p, lang), time: nowStamp() }];
         return addTimeline({ ...p, whatsapp: { status: 'Sent', log } }, 'WhatsApp reminder sent', 'whatsapp');
       });
 
@@ -107,22 +123,22 @@ function reducer(state, action) {
       }));
       if (reply === 'confirm') s = confirmVisit(s, id, 'WhatsApp');
       if (reply === 'reschedule') s = reschedule(s, id, action.date, action.start, 'WhatsApp');
-      if (reply === 'upload') s = reducer(s, { type: 'UPLOAD_LAB', id, fileName: 'report_from_whatsapp.pdf' });
+      if (reply === 'upload') s = base(s, { type: 'UPLOAD_LAB', id, fileName: 'report_from_whatsapp.pdf' });
       return s;
     }
 
     case 'COMPLETE_CALL': {
       const { id, transcript, extracted } = action;
       const p = state.patients.find((x) => x.id === id);
+      if (!p) return state;
       let s = updatePatient(state, id, (x) => {
-        let next = {
+        const next = {
           ...x,
           call: { status: 'Completed', at: todayISO(), transcript, ...extracted },
           reviewed: extracted.redFlag ? false : x.reviewed,
           risk: extracted.redFlag ? 'High' : x.risk,
         };
-        next = addTimeline(next, `AI call — ${extracted.outcome} (${extracted.reason})`, extracted.redFlag ? 'redflag' : 'call');
-        return next;
+        return addTimeline(next, `AI call — ${extracted.outcome} (${extracted.reason})`, extracted.redFlag ? 'redflag' : 'call');
       });
       s = { ...s, callsTriggered: s.callsTriggered + 1 };
       if (extracted.preferredDate && !extracted.redFlag) {
@@ -131,7 +147,8 @@ function reducer(state, action) {
       const alert = extracted.redFlag
         ? { id: uid('al'), kind: 'redflag', patientId: id, text: `${fullName(p)} reported worsening symptoms on AI call — ${p.doctor} notified`, time: nowStamp(), ack: false }
         : { id: uid('al'), kind: 'insight', patientId: id, text: `AI call with ${fullName(p)}: ${extracted.reason.toLowerCase()} — ${extracted.outcome.toLowerCase()}`, time: nowStamp(), ack: false };
-      return { ...s, alerts: [alert, ...s.alerts] };
+      // Every call leaves one follow-up job for the care team
+      return { ...s, alerts: [alert, ...s.alerts], tasks: [newTask(taskForCall(p, extracted)), ...s.tasks] };
     }
 
     case 'CONFIRM_VISIT':
@@ -171,8 +188,73 @@ function reducer(state, action) {
       return s;
     }
 
+    // Doctor books a brand-new slot from the calendar
+    case 'ADD_APPT': {
+      const p = state.patients.find((x) => x.id === action.patientId);
+      if (!p) return state;
+      const appt = { id: uid('a'), patientId: p.id, date: action.date, start: action.start, duration: 0.5, type: action.apptType || defaultType(p), status: 'Scheduled' };
+      const open = p.status === 'Due' || p.status === 'Overdue';
+      const s = { ...state, appts: [...state.appts, appt] };
+      return updatePatient(s, p.id, (x) =>
+        addTimeline(open && action.date >= todayISO() ? { ...x, status: 'Rescheduled', dueDate: action.date } : x, `Appointment booked by ${p.doctor}`, 'appointment'),
+      );
+    }
+
+    case 'ADD_NOTE':
+      return updatePatient(state, action.id, (p) =>
+        addTimeline(
+          { ...p, notes: [{ id: uid('n'), text: action.text, author: action.author || 'Care team', at: nowStamp() }, ...(p.notes || [])] },
+          `Note added by ${action.author || 'care team'}`,
+          'note',
+        ),
+      );
+
+    case 'UPDATE_PATIENT':
+      return updatePatient(state, action.id, (p) => {
+        const changes = Object.entries(action.patch)
+          .filter(([k, v]) => p[k] !== v)
+          .map(([k, v]) => `${k === 'risk' ? 'Risk level' : 'Doctor'} changed to ${v}`);
+        if (changes.length === 0) return p;
+        return addTimeline({ ...p, ...action.patch }, changes.join(', '), 'review');
+      });
+
+    case 'ADD_TASK':
+      return { ...state, tasks: [newTask(action.task), ...state.tasks] };
+
+    case 'TOGGLE_TASK': {
+      const task = state.tasks.find((t) => t.id === action.id);
+      if (!task) return state;
+      const done = !task.done;
+      let s = { ...state, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, done, doneAt: done ? nowStamp() : null } : t)) };
+      // Closing a call-back request frees the patient to ask again
+      if (done && task.source === 'Patient request' && task.patientId) {
+        s = updatePatient(s, task.patientId, (p) => ({ ...p, callbackRequested: false }));
+      }
+      return s;
+    }
+
+    case 'DELETE_TASK':
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.id) };
+
+    case 'REQUEST_CALLBACK': {
+      const p = state.patients.find((x) => x.id === action.id);
+      if (!p || p.callbackRequested) return state;
+      const s = updatePatient(state, p.id, (x) => addTimeline({ ...x, callbackRequested: true }, 'Call back requested from patient app', 'call'));
+      return {
+        ...s,
+        tasks: [newTask({ text: `Call back ${fullName(p)} (asked from the patient app)`, due: todayISO(), patientId: p.id, source: 'Patient request' }), ...s.tasks],
+        alerts: [{ id: uid('al'), kind: 'insight', patientId: p.id, text: `${fullName(p)} asked for a call back from the patient app`, time: nowStamp(), ack: false }, ...s.alerts],
+      };
+    }
+
     case 'ACK_ALERT':
       return { ...state, alerts: state.alerts.map((a) => (a.id === action.id ? { ...a, ack: true } : a)) };
+
+    case 'ACK_ALL':
+      return { ...state, alerts: state.alerts.map((a) => ({ ...a, ack: true })) };
+
+    case 'SET_SETTINGS':
+      return { ...state, settings: { ...state.settings, ...action.patch } };
 
     case 'RESET':
       return makeSeed();
@@ -180,6 +262,77 @@ function reducer(state, action) {
     default:
       return state;
   }
+}
+
+// One line for the activity log: [who did it, what happened, patient]
+function describe(action, prev, next) {
+  const name = (id) => {
+    const p = next.patients.find((x) => x.id === id) || prev.patients.find((x) => x.id === id);
+    return p ? fullName(p) : 'A patient';
+  };
+  const { id } = action;
+  switch (action.type) {
+    case 'ADD_PATIENT':
+      return ['Care team', `Registered ${fullName(action.patient)}`, action.patient.id];
+    case 'SEND_WHATSAPP':
+      return ['Care team', `Sent a WhatsApp reminder to ${name(id)}`, id];
+    case 'WA_REPLY':
+      if (action.reply === 'noreply') return ['System', `${name(id)} did not reply on WhatsApp and was marked overdue`, id];
+      if (action.reply === 'confirm') return ['Patient', `${name(id)} confirmed the visit on WhatsApp`, id];
+      if (action.reply === 'upload') return ['Patient', `${name(id)} sent a lab report on WhatsApp`, id];
+      return ['Patient', `${name(id)} asked on WhatsApp to move the visit to ${action.label}`, id];
+    case 'COMPLETE_CALL':
+      return ['AI agent', `Called ${name(id)}: ${action.extracted.outcome.toLowerCase()} (${action.extracted.reason})`, id];
+    case 'CONFIRM_VISIT':
+      return ['Patient', `${name(id)} confirmed the visit from the patient app`, id];
+    case 'RESCHEDULE': {
+      const when = `${fmtDate(action.date)}, ${fmtHour(action.start)}`;
+      if ((action.source || '').startsWith('Dr.')) return ['Doctor', `${action.source} booked ${name(id)} for ${when}`, id];
+      return ['Patient', `${name(id)} asked to move the visit to ${when}`, id];
+    }
+    case 'UPLOAD_LAB':
+      return ['Patient', `${name(id)} uploaded a lab report (${action.fileName})`, id];
+    case 'MARK_REVIEWED': {
+      const p = next.patients.find((x) => x.id === id);
+      return ['Doctor', `${p?.doctor || 'Doctor'} reviewed ${name(id)}`, id];
+    }
+    case 'UPDATE_APPT': {
+      const appt = next.appts.find((a) => a.id === action.apptId);
+      if (!appt) return null;
+      return ['Doctor', `Appointment for ${name(appt.patientId)} on ${fmtDate(appt.date)} set to ${appt.status.toLowerCase()}`, appt.patientId];
+    }
+    case 'ADD_APPT':
+      return ['Doctor', `Booked ${name(action.patientId)} for ${fmtDate(action.date)}, ${fmtHour(action.start)}`, action.patientId];
+    case 'ADD_NOTE':
+      return [action.author?.startsWith('Dr.') ? 'Doctor' : 'Care team', `Added a note for ${name(id)}`, id];
+    case 'UPDATE_PATIENT': {
+      const what = Object.entries(action.patch)
+        .map(([k, v]) => `${k === 'risk' ? 'risk level' : 'doctor'} to ${v}`)
+        .join(' and ');
+      return ['Care team', `Changed ${name(id)}: ${what}`, id];
+    }
+    case 'ADD_TASK':
+      return ['Care team', `Added a task: ${action.task.text}`, action.task.patientId || null];
+    case 'TOGGLE_TASK': {
+      const t = next.tasks.find((x) => x.id === id);
+      return t?.done ? ['Care team', `Completed a task: ${t.text}`, t.patientId] : null;
+    }
+    case 'REQUEST_CALLBACK':
+      return ['Patient', `${name(id)} asked for a call back from the patient app`, id];
+    case 'SET_SETTINGS':
+      return ['Care team', 'Updated clinic settings', null];
+    default:
+      return null;
+  }
+}
+
+function reducer(state, action) {
+  const next = base(state, action);
+  if (next === state || action.type === 'RESET') return next;
+  const entry = describe(action, state, next);
+  if (!entry) return next;
+  const [actor, text, patientId] = entry;
+  return { ...next, activity: [{ id: uid('ac'), actor, text, patientId, at: nowStamp() }, ...next.activity].slice(0, 300) };
 }
 
 export function AppProvider({ children }) {

@@ -5,8 +5,9 @@ import App from './App';
 import { AppProvider } from './store/AppContext';
 import './align.css';
 import './styles.css';
+import './skin.css';
 
-// Always light mode (Stripe DESIGN.md is a light theme)
+// Always light mode
 document.documentElement.dataset.theme = 'light';
 document.documentElement.classList.remove('dark');
 

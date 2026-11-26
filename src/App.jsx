@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { Users, Stethoscope, Smartphone, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Users, Stethoscope, Smartphone, RotateCcw, Search, Keyboard } from 'lucide-react';
 import CareTeam from './care/CareTeam';
 import DoctorDashboard from './doctor/DoctorDashboard';
 import PatientView from './patient/PatientView';
-import { Toasts, Btn } from './components/ui';
+import { Toasts } from './components/ui';
+import { CommandPalette, NotificationBell, ShortcutsHelp } from './components/shell';
 import { useApp } from './store/AppContext';
 
 const ROLES = [
@@ -14,8 +15,41 @@ const ROLES = [
 
 export default function App() {
   const [role, setRole] = useState('care');
+  const [intent, setIntent] = useState(null); // where the care team view should jump: { tab, patientId }
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
   const { state, dispatch, notify } = useApp();
   const redFlags = state.patients.filter((p) => p.call?.redFlag && !p.reviewed).length;
+
+  const go = useCallback(({ role: r = 'care', tab, patientId }) => {
+    setRole(r);
+    if (tab || patientId) setIntent({ tab, patientId });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((o) => !o);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Single-key shortcuts stay out of the way while typing or while a dialog is open
+      if (e.target.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('[role="dialog"]')) return;
+      const key = e.key.toLowerCase();
+      if (e.key === '/') {
+        e.preventDefault();
+        setPalette(true);
+      } else if (e.key === '?') setHelp(true);
+      else if (key === '1') setRole('care');
+      else if (key === '2') setRole('doctor');
+      else if (key === '3') setRole('patient');
+      else if (key === 'n') go({ tab: 'register' });
+      else if (key === 't') go({ tab: 'tasks' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [go]);
 
   return (
     <div className="app">
@@ -43,25 +77,40 @@ export default function App() {
           ))}
         </nav>
 
-        <Btn
-          variant="ghost" className="reset-btn"
-          onClick={() => {
-            if (window.confirm('Reset the demo to its starting data?')) {
-              dispatch({ type: 'RESET' });
-              notify('Demo data reset', 'blue');
-            }
-          }}
-        >
-          <RotateCcw size={15} />
-          <span>Reset demo</span>
-        </Btn>
+        <div className="top-tools">
+          <button className="top-search" onClick={() => setPalette(true)} aria-label="Search patients and pages">
+            <Search size={15} />
+            <span>Search</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <NotificationBell onGo={go} />
+          <button className="top-icon" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setHelp(true)}>
+            <Keyboard size={17} />
+          </button>
+          <button
+            className="top-icon"
+            aria-label="Reset demo data"
+            title="Reset demo data"
+            onClick={() => {
+              if (window.confirm('Reset the demo to its starting data?')) {
+                dispatch({ type: 'RESET' });
+                notify('Demo data reset', 'blue');
+              }
+            }}
+          >
+            <RotateCcw size={16} />
+          </button>
+        </div>
       </header>
 
       <main className="main">
-        {role === 'care' && <CareTeam />}
+        {role === 'care' && <CareTeam intent={intent} onIntentDone={() => setIntent(null)} />}
         {role === 'doctor' && <DoctorDashboard />}
         {role === 'patient' && <PatientView />}
       </main>
+
+      <CommandPalette open={palette} onClose={() => setPalette(false)} onGo={go} />
+      <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
       <Toasts />
     </div>
   );

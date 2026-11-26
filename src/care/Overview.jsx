@@ -5,7 +5,7 @@ import { computeMetrics } from '../lib/metrics';
 import { HISTORY } from '../data/seed';
 import { useCare } from './CareTeam';
 import { Avatar, RiskBadge, GapTag, Empty, Btn } from '../components/ui';
-import { fullName, daysOverdue } from '../lib/utils';
+import { fullName, daysOverdue, todayISO } from '../lib/utils';
 
 const RISK_COLORS = { High: 'var(--red)', Moderate: 'var(--amber)', Low: 'var(--green)' };
 
@@ -22,20 +22,29 @@ export default function Overview() {
 
   const alerts = state.alerts.filter((a) => !a.ack);
 
+  const today = todayISO();
+  const confirmedToday = state.appts.filter((a) => a.date === today && a.status === 'Confirmed').length;
+  const labsPastDue = state.patients.filter((p) => p.gapType === 'Pending Lab' && !p.labUploaded && p.dueDate < today).length;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = state.settings.coordinator.split(' ')[0];
+
   return (
     <div className="page">
       <header className="page-head">
         <div>
-          <h1>Good morning, Neha</h1>
+          <h1>
+            {greeting}, {firstName}
+          </h1>
           <p className="muted">{m.overdue} patients need outreach today. {m.redFlags > 0 ? `${m.redFlags} red-flag escalation${m.redFlags > 1 ? 's' : ''} waiting for a doctor.` : 'No open red flags.'}</p>
         </div>
       </header>
 
       <div className="kpi-strip">
-        <Kpi icon={CalendarCheck} tone="blue" label="Appointments today" value={m.appointmentsToday} />
-        <Kpi icon={Clock3} tone="red" label="Total overdue patients" value={m.overdue} onClick={() => care.goTo('directory', 'Overdue Follow-ups')} />
-        <Kpi icon={FlaskConical} tone="amber" label="Pending investigations" value={m.pendingLabs} onClick={() => care.goTo('directory', 'Pending Labs')} />
-        <Kpi icon={PhoneCall} tone="brand" label="AI voice calls triggered" value={m.callsTriggered} sub="this month" />
+        <Kpi icon={CalendarCheck} tone="blue" label="Appointments today" value={m.appointmentsToday} chip={confirmedToday} foot="confirmed" />
+        <Kpi icon={Clock3} tone="red" label="Total overdue patients" value={m.overdue} chip={`${m.overduePct}%`} chipTone={m.overduePct >= 30 ? 'bad' : ''} foot="of all patients" onClick={() => care.goTo('directory', 'Overdue')} />
+        <Kpi icon={FlaskConical} tone="amber" label="Pending investigations" value={m.pendingLabs} chip={labsPastDue} chipTone={labsPastDue > 0 ? 'bad' : ''} foot="past the due date" onClick={() => care.goTo('directory', 'Pending Labs')} />
+        <Kpi icon={PhoneCall} tone="brand" label="AI voice calls triggered" value={m.callsTriggered} chip={m.called} chipTone="good" foot="patients reached this month" />
       </div>
 
       <div className="grid-2">
@@ -152,17 +161,17 @@ export default function Overview() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, tone, sub, onClick }) {
+function Kpi({ icon: Icon, label, value, tone, chip, chipTone = '', foot, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag className={`kpi kpi-${tone}`} onClick={onClick}>
+      <span className="kpi-label">{label}</span>
       <span className="kpi-icon">
-        <Icon size={18} />
+        <Icon size={17} />
       </span>
       <span className="kpi-value">{value}</span>
-      <span className="kpi-label">
-        {label}
-        {sub && <small>{sub}</small>}
+      <span className="kpi-foot">
+        <b className={`kpi-delta ${chipTone}`}>{chip}</b> {foot}
       </span>
     </Tag>
   );

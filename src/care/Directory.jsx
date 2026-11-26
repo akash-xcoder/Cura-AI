@@ -1,12 +1,15 @@
-import { useState } from 'react';
-import { Search, MessageCircle, PhoneCall, Eye, UserPlus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Search, MessageCircle, PhoneCall, Eye, UserPlus, Download, ArrowUp, ArrowDown, ChevronsUpDown, Check, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Avatar, RiskBadge, GapTag, WhatsAppPill, CallPill, StatusPill, Empty, Btn } from '../components/ui';
-import { fullName, daysOverdue, fmtDate } from '../lib/utils';
+import { DOCTORS } from '../data/seed';
+import { riskScore } from '../lib/risk';
+import { fullName, daysOverdue, fmtDate, todayISO } from '../lib/utils';
 
 const FILTERS = {
   All: () => true,
+  Overdue: (p) => p.status === 'Overdue',
   'Missed Appointments': (p) => p.gapType === 'Missed Appointment',
   'Pending Labs': (p) => p.gapType === 'Pending Lab',
   'Overdue Follow-ups': (p) => p.gapType === 'Overdue Follow-up',
@@ -16,17 +19,91 @@ const FILTERS = {
 
 const CLOSED = ['Confirmed', 'Returned', 'Resolved'];
 
+const SORTS = {
+  name: (a, b) => fullName(a).localeCompare(fullName(b)),
+  risk: (a, b) => a.score - b.score,
+  due: (a, b) => daysOverdue(a) - daysOverdue(b),
+};
+
+// Spreadsheet-safe CSV: quotes escaped, and cells that would run as a formula are neutralised
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/^[=@]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function downloadCsv(rows) {
+  const head = ['Name', 'Age', 'Gender', 'Condition', 'Doctor', 'Care gap', 'Risk', 'Risk score', 'Status', 'Due date', 'Days overdue', 'WhatsApp', 'AI call outcome', 'Drop-off reason', 'Phone', 'City'];
+  const lines = rows.map((p) =>
+    [fullName(p), p.age, p.gender, p.condition, p.doctor, p.gapType, p.risk, p.score, p.status, p.dueDate, Math.max(daysOverdue(p), 0), p.whatsapp.status, p.call?.outcome || 'Not called', p.call?.reason || '', p.phone, p.city]
+      .map(csvCell)
+      .join(','),
+  );
+  const blob = new Blob([[head.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cura-patients-${todayISO()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 export default function Directory() {
-  const { state } = useApp();
+  const { state, dispatch, notify } = useApp();
   const care = useCare();
   const [q, setQ] = useState('');
+  const [doctor, setDoctor] = useState('');
+  const [sort, setSort] = useState({ key: 'due', dir: 'desc' });
+  const [picked, setPicked] = useState(() => new Set());
   const filter = care.dirFilter in FILTERS ? care.dirFilter : 'All';
 
+  const scored = useMemo(() => state.patients.map((p) => ({ ...p, score: riskScore(p).score })), [state.patients]);
+
   const term = q.trim().toLowerCase();
-  const rows = state.patients
+  const rows = scored
     .filter(FILTERS[filter])
+    .filter((p) => !doctor || p.doctor === doctor)
     .filter((p) => !term || `${fullName(p)} ${p.condition} ${p.doctor} ${p.phone} ${p.city}`.toLowerCase().includes(term))
-    .sort((a, b) => Number(CLOSED.includes(a.status)) - Number(CLOSED.includes(b.status)) || daysOverdue(b) - daysOverdue(a));
+    .sort((a, b) => {
+      // On the default view, patients already back in care sink to the bottom
+      if (sort.key === 'due') {
+        const closed = Number(CLOSED.includes(a.status)) - Number(CLOSED.includes(b.status));
+        if (closed) return closed;
+      }
+      return SORTS[sort.key](a, b) * (sort.dir === 'asc' ? 1 : -1);
+    });
+
+  const selected = rows.filter((p) => picked.has(p.id));
+  const allPicked = rows.length > 0 && selected.length === rows.length;
+
+  const toggle = (id) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  const toggleAll = () => setPicked(allPicked ? new Set() : new Set(rows.map((p) => p.id)));
+
+  const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' ? 'asc' : 'desc' }));
+
+  const bulkSend = () => {
+    const targets = selected.filter((p) => !CLOSED.includes(p.status));
+    targets.forEach((p) => dispatch({ type: 'SEND_WHATSAPP', id: p.id }));
+    const skipped = selected.length - targets.length;
+    notify(`${targets.length} WhatsApp reminder${targets.length === 1 ? '' : 's'} sent${skipped ? `, ${skipped} already back in care skipped` : ''}`);
+    setPicked(new Set());
+  };
+
+  const SortHead = ({ id, children }) => {
+    const on = sort.key === id;
+    const Icon = !on ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+    return (
+      <th aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button className={`th-sort ${on ? 'on' : ''}`} onClick={() => sortBy(id)}>
+          {children} <Icon size={13} />
+        </button>
+      </th>
+    );
+  };
 
   return (
     <div className="page">
@@ -41,43 +118,85 @@ export default function Directory() {
       </header>
 
       <div className="card table-card">
-        <div className="toolbar">
-          <label className="search">
-            <Search size={16} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, condition, doctor, city" aria-label="Search patients" />
-          </label>
-          <div className="filter-tabs" role="tablist">
-            {Object.keys(FILTERS).map((f) => {
-              const n = state.patients.filter(FILTERS[f]).length;
-              return (
-                <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'active' : ''} onClick={() => care.setDirFilter(f)}>
-                  {f} <span>{n}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="tabs" role="tablist">
+          {Object.keys(FILTERS).map((f) => {
+            const n = state.patients.filter(FILTERS[f]).length;
+            return (
+              <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? 'active' : ''} onClick={() => care.setDirFilter(f)}>
+                {f} <span>{n}</span>
+              </button>
+            );
+          })}
         </div>
+
+        {selected.length === 0 ? (
+          <div className="toolbar toolbar-row">
+            <label className="search">
+              <Search size={16} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, condition, doctor, city" aria-label="Search patients" />
+            </label>
+            <select className="toolbar-select" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor">
+              <option value="">All doctors</option>
+              {DOCTORS.map((d) => (
+                <option key={d.name}>{d.name}</option>
+              ))}
+            </select>
+            <span className="toolbar-gap" />
+            <Btn variant="ghost" disabled={rows.length === 0} onClick={() => downloadCsv(rows)}>
+              <Download size={15} /> Export CSV
+            </Btn>
+          </div>
+        ) : (
+          <div className="toolbar toolbar-row bulk-bar">
+            <b>
+              {selected.length} selected
+            </b>
+            <Btn variant="wa" onClick={bulkSend}>
+              <MessageCircle size={15} /> Send WhatsApp reminders
+            </Btn>
+            <Btn variant="ghost" onClick={() => downloadCsv(selected)}>
+              <Download size={15} /> Export selected
+            </Btn>
+            <span className="toolbar-gap" />
+            <Btn variant="ghost" onClick={() => setPicked(new Set())}>
+              <X size={15} /> Clear
+            </Btn>
+          </div>
+        )}
 
         <div className="table-scroll">
           <table className="ptable">
             <thead>
               <tr>
-                <th>Patient & condition</th>
+                <th className="th-check">
+                  <button className={`task-check ${allPicked ? 'on' : ''}`} role="checkbox" aria-checked={allPicked} aria-label="Select all patients in this list" onClick={toggleAll}>
+                    {allPicked && <Check size={13} strokeWidth={3} />}
+                  </button>
+                </th>
+                <SortHead id="name">Patient</SortHead>
                 <th>Care gap</th>
-                <th>Risk</th>
-                <th>Due / overdue</th>
+                <SortHead id="risk">Risk</SortHead>
+                <SortHead id="due">Due / overdue</SortHead>
                 <th>WhatsApp</th>
                 <th>AI call</th>
                 <th>Drop-off reason</th>
-                <th className="th-actions">Actions</th>
+                <th className="th-actions">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((p) => {
                 const d = daysOverdue(p);
                 const closed = CLOSED.includes(p.status);
+                const on = picked.has(p.id);
                 return (
-                  <tr key={p.id} className={p.call?.redFlag && !p.reviewed ? 'row-flag' : ''}>
+                  <tr key={p.id} className={`${p.call?.redFlag && !p.reviewed ? 'row-flag' : ''} ${on ? 'row-picked' : ''}`}>
+                    <td className="th-check">
+                      <button className={`task-check ${on ? 'on' : ''}`} role="checkbox" aria-checked={on} aria-label={`Select ${fullName(p)}`} onClick={() => toggle(p.id)}>
+                        {on && <Check size={13} strokeWidth={3} />}
+                      </button>
+                    </td>
                     <td>
                       <button className="who" onClick={() => care.openDetail(p.id)}>
                         <Avatar p={p} size={28} />
@@ -95,7 +214,12 @@ export default function Directory() {
                       {p.pendingLab && <small className="muted block">{p.pendingLab}</small>}
                     </td>
                     <td>
-                      <RiskBadge risk={p.risk} />
+                      <span className="risk-cell">
+                        <RiskBadge risk={p.risk} />
+                        <span className="risk-score" title="AI risk score out of 100">
+                          {p.score}
+                        </span>
+                      </span>
                     </td>
                     <td>
                       {closed || p.status === 'Rescheduled' ? (
@@ -116,10 +240,10 @@ export default function Directory() {
                       )}
                     </td>
                     <td>
-                      <WhatsAppPill status={p.whatsapp.status} />
+                      <WhatsAppPill status={p.whatsapp.status} plain />
                     </td>
                     <td>
-                      <CallPill call={p.call} />
+                      <CallPill call={p.call} plain />
                     </td>
                     <td>{p.call ? <span className={p.call.redFlag ? 'text-red strong' : ''}>{p.call.reason}</span> : <span className="muted">—</span>}</td>
                     <td>
@@ -148,6 +272,13 @@ export default function Directory() {
           </table>
           {rows.length === 0 && <Empty>No patients match. Try a different filter or clear the search.</Empty>}
         </div>
+
+        <footer className="table-foot">
+          <span>
+            Showing {rows.length} of {state.patients.length} patients
+          </span>
+          <span>Risk score is out of 100. Open a patient to see what drives it.</span>
+        </footer>
       </div>
     </div>
   );

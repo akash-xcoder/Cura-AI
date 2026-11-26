@@ -174,9 +174,8 @@ export function defaultScenario(p) {
 }
 
 // The follow-up job an AI call leaves for the care team
-export function taskForCall(p, extracted) {
+export function taskForCall(p, extracted, from = todayISO()) {
   const name = `${p.firstName} ${p.lastName}`.trim();
-  const today = todayISO();
   const map = {
     'Forgot / Busy': [`Send visit confirmation on WhatsApp to ${name}`, 0],
     'Transport Issue': [`Arrange a weekend morning slot or teleconsult for ${name}`, 1],
@@ -186,5 +185,5 @@ export function taskForCall(p, extracted) {
     'Symptoms Worsened': [`Confirm ${p.doctor} called back ${name} (red flag)`, 0],
   };
   const [text, inDays] = map[extracted.reason] || [`Follow up with ${name} after AI call`, 1];
-  return { text, due: addDays(today, inDays), patientId: p.id, source: 'AI call', urgent: !!extracted.redFlag };
+  return { text, due: addDays(from, inDays), patientId: p.id, source: 'AI call', urgent: !!extracted.redFlag };
 }

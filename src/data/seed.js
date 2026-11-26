@@ -1,5 +1,12 @@
 import { addDays, todayISO, startOfWeek, uid, fmtDate } from '../lib/utils';
-import { buildCall, whatsappMessage } from '../lib/callScript';
+import { buildCall, whatsappMessage, taskForCall } from '../lib/callScript';
+
+export const DEFAULT_SETTINGS = {
+  clinicName: 'Sunrise Multispeciality Clinic',
+  coordinator: 'Neha Kapoor',
+  language: 'en', // default WhatsApp reminder language
+  aiCallAfterDays: 3, // days overdue with no reply before the AI agent calls
+};
 
 export const DOCTORS = [
   { name: 'Dr. Priya Sharma', specialty: 'Cardiologist' },
@@ -134,7 +141,43 @@ export function makeSeed() {
     { id: uid('al'), kind: 'insight', patientId: 'p2', text: 'Transport is the top drop-off reason this week for patients over 60', time: '2 days ago', ack: false },
   ];
 
-  return { patients, appts, alerts, callsTriggered: 34, version: 3 };
+  // Follow-up jobs and an activity trail derived from the seeded AI calls
+  const called = patients.filter((p) => p.call);
+  const tasks = called.map((p, i) => ({
+    id: uid('t'),
+    done: p.status === 'Returned',
+    doneAt: p.status === 'Returned' ? fmtDate(addDays(today, -4)) : null,
+    createdAt: fmtDate(p.call.at),
+    ...taskForCall(p, p.call),
+  }));
+  const activity = [];
+  patients.forEach((p) => {
+    const name = `${p.firstName} ${p.lastName}`;
+    if (p.whatsapp.status !== 'Not sent') {
+      activity.push({ day: p.dueDate, actor: 'Care team', text: `Sent a WhatsApp reminder to ${name}`, patientId: p.id, time: '9:00 am' });
+    }
+    if (p.whatsapp.status === 'Confirmed') {
+      activity.push({ day: p.dueDate, actor: 'Patient', text: `${name} confirmed the visit on WhatsApp`, patientId: p.id, time: '9:14 am' });
+    }
+    if (p.call) {
+      activity.push({ day: p.call.at, actor: 'AI agent', text: `Called ${name}: ${p.call.outcome.toLowerCase()} (${p.call.reason})`, patientId: p.id, time: '10:30 am' });
+    }
+    if (p.status === 'Returned') {
+      activity.push({ day: addDays(today, -4), actor: 'Doctor', text: `Appointment for ${name} set to completed`, patientId: p.id, time: '11:15 am' });
+    }
+  });
+  activity.sort((a, b) => b.day.localeCompare(a.day) || b.time.localeCompare(a.time));
+
+  return {
+    patients,
+    appts,
+    alerts,
+    tasks,
+    activity: activity.map(({ day, time, ...rest }) => ({ id: uid('ac'), ...rest, at: `${fmtDate(day)}, ${time}` })),
+    settings: { ...DEFAULT_SETTINGS },
+    callsTriggered: 34,
+    version: 4,
+  };
 }
 
 // Historical monthly trend (last value is replaced by live numbers)

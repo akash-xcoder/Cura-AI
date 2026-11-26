@@ -11,19 +11,22 @@ import { initials } from '../lib/utils';
 /* ---- AlignUI-backed primitives ---- */
 // Legacy tone -> AlignUI badge color
 const COLOR = { red: 'red', amber: 'orange', blue: 'blue', green: 'green', slate: 'gray', purple: 'purple' };
-function Pill({ tone = 'slate', children }) {
-  // Stripe: neutral/empty states are plain muted text, not a badge
-  if (tone === 'slate' || !COLOR[tone]) return <span className="pill-muted">{children}</span>;
+// A small tinted status badge. `dot` adds a leading status dot.
+export function Pill({ tone = 'slate', dot, children }) {
   return (
-    <Badge.Root
-      variant="lighter"
-      color={COLOR[tone]}
-      size="small"
-      className="stripe-badge whitespace-nowrap"
-    >
+    <Badge.Root variant="lighter" color={COLOR[tone] || 'gray'} size="small" className="stripe-badge whitespace-nowrap">
+      {dot && <i className="pill-dot" />}
       {children}
     </Badge.Root>
   );
+}
+
+// Status wording used across tables: neutral states stay plain text so the
+// coloured ones stand out. `plain` drops the tint and keeps only a dot.
+function Status({ tone, plain, children }) {
+  if (!tone || tone === 'slate') return <span className="pill-muted">{children}</span>;
+  if (plain) return <span className={`dot-text dot-${tone}`}>{children}</span>;
+  return <Pill tone={tone}>{children}</Pill>;
 }
 
 // Legacy .btn variants -> AlignUI Button variant/mode
@@ -54,7 +57,7 @@ export const Btn = forwardRef(function Btn({ variant = 'ghost', size = 'medium',
 
 const RISK_TONE = { High: 'red', Moderate: 'amber', Low: 'green' };
 export function RiskBadge({ risk }) {
-  return <Pill tone={RISK_TONE[risk]}>{risk} risk</Pill>;
+  return <Status tone={RISK_TONE[risk]}>{risk} risk</Status>;
 }
 
 const STATUS_TONE = {
@@ -70,18 +73,26 @@ const STATUS_TONE = {
   Cancelled: 'slate',
 };
 export function StatusPill({ status }) {
-  return <Pill tone={STATUS_TONE[status]}>{status === 'Returned' ? 'Returned to care' : status}</Pill>;
+  return <Status tone={STATUS_TONE[status]}>{status === 'Returned' ? 'Returned to care' : status}</Status>;
 }
 
 const WA_TONE = { 'Not sent': 'slate', Sent: 'amber', 'No reply': 'red', Confirmed: 'green', 'Reschedule requested': 'blue', 'Report received': 'green' };
-export function WhatsAppPill({ status }) {
-  return <Pill tone={WA_TONE[status]}>{status}</Pill>;
+export function WhatsAppPill({ status, plain }) {
+  return (
+    <Status tone={WA_TONE[status]} plain={plain}>
+      {status}
+    </Status>
+  );
 }
 
 const OUTCOME_TONE = { 'Agreed to visit': 'green', 'Remind to call': 'blue', 'Drop-off reason logged': 'amber', 'Red flag escalated': 'red' };
-export function CallPill({ call }) {
-  if (!call) return <Pill>Not called</Pill>;
-  return <Pill tone={OUTCOME_TONE[call.outcome]}>{call.outcome}</Pill>;
+export function CallPill({ call, plain }) {
+  if (!call) return <Status>Not called</Status>;
+  return (
+    <Status tone={OUTCOME_TONE[call.outcome]} plain={plain}>
+      {call.outcome}
+    </Status>
+  );
 }
 export function OutcomePill({ outcome, count }) {
   return (
@@ -109,7 +120,7 @@ export function Avatar({ p, size = 36 }) {
 export function Modal({ open, onClose, title, children, width = 560, footer }) {
   return (
     <AModal.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <AModal.Content style={{ maxWidth: width }} className="flex max-h-[calc(100vh-40px)] flex-col">
+      <AModal.Content style={{ maxWidth: width }} className="flex max-h-[calc(100vh-40px)] flex-col" aria-describedby={undefined}>
         <AModal.Header title={title} />
         <AModal.Body className="overflow-auto">{children}</AModal.Body>
         {footer && <AModal.Footer>{footer}</AModal.Footer>}
