@@ -23,7 +23,7 @@ export function SectionCard({ title, description, actions, icon, flush = false, 
     <section className={cn(cardSurface, className)}>
       {hasHeader && (
         <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-3 border-b border-stroke-soft-200 px-4 py-3.5">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-0 flex-[1_1_180px] items-center gap-3">
             {icon && <div className="shrink-0">{icon}</div>}
             <div className="min-w-0">
               {title && <h2 className="text-[15px] font-semibold leading-6 tracking-[-0.01em] text-text-strong-950">{title}</h2>}
@@ -63,7 +63,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'neutral', descripti
       className={cn(cardSurface, 'block w-full px-4 py-3.5 text-left sm:px-5 sm:py-4', onClick && 'kit-card-link', className)}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 truncate text-[12.5px] font-medium leading-4 text-text-sub-600">{label}</div>
+        <div className="min-w-0 text-[12.5px] font-medium leading-4 text-text-sub-600 sm:truncate">{label}</div>
         {Icon && <Icon aria-hidden="true" size={16} className="shrink-0 text-primary-base" />}
       </div>
       <div className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] text-text-strong-950 tabular-nums">{value}</div>
@@ -74,7 +74,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'neutral', descripti
               {delta}
             </span>
           )}
-          {description && <span className="min-w-0 truncate">{description}</span>}
+          {description && <span className="min-w-0 sm:truncate">{description}</span>}
         </div>
       )}
     </Tag>

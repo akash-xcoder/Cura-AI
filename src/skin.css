@@ -2020,3 +2020,127 @@ button[role='combobox'] > span:first-child {
 .field button[role='combobox'] {
   width: 100%;
 }
+
+/* ===== QA fixes ===== */
+/* The unconditional .workspace columns above override the one-column layout
+   from styles.css, so below 900px the sidebar strip kept a 248px column and
+   squeezed every page. Restore the single column and the horizontal strip. */
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sidebar-foot {
+    display: none;
+  }
+}
+
+/* ===== Sidebar: full-height rows, scrolls when the list is longer than the screen ===== */
+.sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 0;
+}
+.sidebar .side-link,
+.sidebar .sidebar-title {
+  flex: none;
+}
+.sidebar .side-link {
+  height: 36px;
+  min-height: 36px;
+}
+.sidebar .sidebar-foot {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 10px;
+  background: #fff;
+  border-top: 1px solid var(--hair);
+}
+.sidebar .sidebar-foot::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -17px;
+  height: 16px;
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .sidebar {
+    overflow-y: visible;
+    padding-bottom: 8px;
+  }
+}
+
+/* Sidebar scrolls without showing a scrollbar */
+.sidebar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ===== QA fixes ===== */
+/* Call analytics: the drop-off chart wrapper has an inline width of 100% plus
+   the card's 20px side margins, so it ran 20px past the card's right edge.
+   (!important only because the width is an inline style.) */
+.card:not(.table-card) > .card-head ~ div[style*='width: 100%'] {
+  width: auto !important;
+}
+
+@media (max-width: 640px) {
+  /* Patient and appointment tables: the pinned actions column covered most of
+     the 350px table viewport, so let it scroll with the rest of the row. */
+  .ptable th.th-actions,
+  .ptable td:last-child:has(.row-actions) {
+    position: static;
+  }
+
+  /* Tasks: keep the task text on a full-width line; chips and delete go below */
+  .task-list li {
+    row-gap: 8px;
+  }
+  .task-list .task-body {
+    flex: 1 1 calc(100% - 30px);
+  }
+  .task-list .task-body + * {
+    margin-left: 30px;
+  }
+  .task-list li > .icon-btn {
+    margin-left: auto;
+  }
+
+  /* Tap targets: 32px minimum for buttons, and a larger hit area for the
+     small checkboxes and inline links without changing how they look. */
+  .icon-btn,
+  .ptable .icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  button.h-7 {
+    height: 32px;
+  }
+  .role-switch button {
+    min-height: 32px;
+  }
+  .task-check,
+  .link-btn,
+  .th-sort {
+    position: relative;
+  }
+  .task-check::after,
+  .link-btn::after,
+  .th-sort::after {
+    content: '';
+    position: absolute;
+    inset: -8px -6px;
+  }
+}

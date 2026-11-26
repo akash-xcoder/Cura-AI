@@ -56,7 +56,10 @@
 }
 
 /* Patient button: fill the row and let long names wrap instead of overflowing */
-.rcp-who {
+/* .rcp-row prefix: this file loads before styles.css, whose
+   .queue-who { flex: 1 1 220px } otherwise wins and, in this column layout,
+   turns the 220px basis into a 220px tall row. */
+.rcp-row .rcp-who {
   flex: none;
   width: 100%;
   cursor: pointer;
