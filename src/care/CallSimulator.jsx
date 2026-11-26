@@ -2,15 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PhoneCall, PhoneOff, Bot, User, Siren, Sparkles } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, CallPill, Btn } from '../components/ui';
-import { buildCall } from '../lib/callScript';
+import { buildCall, defaultScenario } from '../lib/callScript';
 import { fullName, DROP_OFF_REASONS, fmtLongDate } from '../lib/utils';
-
-function defaultScenario(p) {
-  if (p.call?.reason) return p.call.reason;
-  if (p.gapType === 'Pending Lab') return 'Pending Labs';
-  const i = p.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
-  return DROP_OFF_REASONS[i % DROP_OFF_REASONS.length];
-}
 
 export default function CallSimulator({ id, onClose }) {
   const { state, dispatch, notify } = useApp();

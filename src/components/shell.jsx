@@ -17,6 +17,7 @@ import {
   Smartphone,
   CornerDownLeft,
   Check,
+  Keyboard,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn } from './ui';
@@ -34,6 +35,7 @@ export const DESTINATIONS = [
   { id: 'settings', label: 'Clinic settings', hint: 'Care team', icon: SettingsIcon, go: { role: 'care', tab: 'settings' } },
   { id: 'doctor', label: 'Doctor dashboard', hint: 'Switch role', icon: Stethoscope, go: { role: 'doctor' } },
   { id: 'patient', label: 'Patient reminders view', hint: 'Switch role', icon: Smartphone, go: { role: 'patient' } },
+  { id: 'help', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, go: { help: true } },
 ];
 
 export function CommandPalette({ open, onClose, onGo }) {

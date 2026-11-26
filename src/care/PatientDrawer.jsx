@@ -1,19 +1,32 @@
 import { useState } from 'react';
-import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User } from 'lucide-react';
+import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn } from '../components/ui';
+import { DOCTORS } from '../data/seed';
+import { riskScore } from '../lib/risk';
 import { fullName, fmtDate, fmtLongDate, daysOverdue } from '../lib/utils';
 
-const TABS = ['Timeline', 'WhatsApp', 'AI call'];
+const TABS = ['Timeline', 'WhatsApp', 'AI call', 'Notes'];
 
 export default function PatientDrawer({ id, onClose }) {
-  const { state } = useApp();
+  const { state, dispatch, notify } = useApp();
   const care = useCare();
   const [tab, setTab] = useState('Timeline');
+  const [note, setNote] = useState('');
   const p = state.patients.find((x) => x.id === id);
   if (!p) return null;
   const d = daysOverdue(p);
+  const risk = riskScore(p);
+  const notes = p.notes || [];
+
+  const addNote = (e) => {
+    e.preventDefault();
+    if (!note.trim()) return;
+    dispatch({ type: 'ADD_NOTE', id: p.id, text: note.trim(), author: state.settings.coordinator });
+    notify('Note saved');
+    setNote('');
+  };
 
   return (
     <Drawer open={!!p} onClose={onClose} title={fullName(p)}>
@@ -47,11 +60,64 @@ export default function PatientDrawer({ id, onClose }) {
         </Btn>
       </div>
 
-      <dl className="facts">
-        <div>
-          <dt>Doctor</dt>
-          <dd>{p.doctor}</dd>
+      <section className="risk-panel" aria-label="AI risk score">
+        <div className="risk-top">
+          <span className="risk-title">
+            <Gauge size={15} /> AI risk score
+          </span>
+          <b className={`risk-num risk-${risk.band}`}>
+            {risk.score}
+            <small>/100</small>
+          </b>
         </div>
+        <div className="risk-bar">
+          <i className={`risk-${risk.band}`} style={{ width: `${risk.score}%` }} />
+        </div>
+        <ul className="risk-factors">
+          {risk.factors.map((f) => (
+            <li key={f.label}>
+              {f.label}
+              <b className={f.points < 0 ? 'text-green' : ''}>
+                {f.points > 0 ? '+' : ''}
+                {f.points}
+              </b>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="edit-row">
+        <label className="field">
+          <span>Clinical risk level</span>
+          <select
+            value={p.risk}
+            onChange={(e) => {
+              dispatch({ type: 'UPDATE_PATIENT', id: p.id, patch: { risk: e.target.value } });
+              notify(`Risk level set to ${e.target.value}`, 'blue');
+            }}
+          >
+            {['High', 'Moderate', 'Low'].map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Assigned doctor</span>
+          <select
+            value={p.doctor}
+            onChange={(e) => {
+              dispatch({ type: 'UPDATE_PATIENT', id: p.id, patch: { doctor: e.target.value } });
+              notify(`Reassigned to ${e.target.value}`, 'blue');
+            }}
+          >
+            {DOCTORS.map((doc) => (
+              <option key={doc.name}>{doc.name}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <dl className="facts">
         <div>
           <dt>Due date</dt>
           <dd>
@@ -109,9 +175,35 @@ export default function PatientDrawer({ id, onClose }) {
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
             {t}
+            {t === 'Notes' && notes.length > 0 && ` (${notes.length})`}
           </button>
         ))}
       </div>
+
+      {tab === 'Notes' && (
+        <div>
+          <form className="note-form" onSubmit={addNote}>
+            <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note for the care team, e.g. prefers calls after 6 pm" aria-label="New note" />
+            <Btn type="submit" variant="primary" disabled={!note.trim()}>
+              Save note
+            </Btn>
+          </form>
+          {notes.length === 0 ? (
+            <p className="muted small">No notes yet.</p>
+          ) : (
+            <ul className="notes">
+              {notes.map((n) => (
+                <li key={n.id}>
+                  <p>{n.text}</p>
+                  <small className="muted">
+                    {n.author}, {n.at}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {tab === 'Timeline' && (
         <ol className="timeline">

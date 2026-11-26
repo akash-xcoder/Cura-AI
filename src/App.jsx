@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Users, Stethoscope, Smartphone, RotateCcw, Search, Keyboard } from 'lucide-react';
-import CareTeam from './care/CareTeam';
+import { Users, Stethoscope, Smartphone, RotateCcw, Search, ChevronRight } from 'lucide-react';
+import CareTeam, { CARE_TABS } from './care/CareTeam';
 import DoctorDashboard from './doctor/DoctorDashboard';
 import PatientView from './patient/PatientView';
 import { Toasts } from './components/ui';
@@ -13,18 +13,34 @@ const ROLES = [
   { id: 'patient', label: 'Patient', icon: Smartphone },
 ];
 
+const initialsOf = (name) =>
+  name
+    .split(' ')
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
 export default function App() {
   const [role, setRole] = useState('care');
-  const [intent, setIntent] = useState(null); // where the care team view should jump: { tab, patientId }
+  const [careTab, setCareTab] = useState('overview');
+  const [openPatient, setOpenPatient] = useState(null); // patient the care team view should open next
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const { state, dispatch, notify } = useApp();
   const redFlags = state.patients.filter((p) => p.call?.redFlag && !p.reviewed).length;
 
-  const go = useCallback(({ role: r = 'care', tab, patientId }) => {
-    setRole(r);
-    if (tab || patientId) setIntent({ tab, patientId });
+  // Single way to move around the app: search, notifications and shortcuts all use it
+  const go = useCallback((dest) => {
+    if (dest.help) {
+      setHelp(true);
+      return;
+    }
+    setRole(dest.role || 'care');
+    if (dest.tab) setCareTab(dest.tab);
+    if (dest.patientId) setOpenPatient(dest.patientId);
   }, []);
+  const clearOpenPatient = useCallback(() => setOpenPatient(null), []);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -51,6 +67,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
+  const here =
+    role === 'care'
+      ? ['Care team', CARE_TABS.find((t) => t.id === careTab)?.label]
+      : role === 'doctor'
+        ? ['Doctor', 'Dashboard']
+        : ['Patient', 'Reminders'];
+
   return (
     <div className="app">
       <header className="topbar">
@@ -61,16 +84,19 @@ export default function App() {
               <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
-          <div>
-            <strong>Cura AI</strong>
-            <small>Care continuity</small>
-          </div>
+          <strong>Cura AI</strong>
+          <nav className="crumbs" aria-label="You are here">
+            <ChevronRight size={14} />
+            <span>{here[0]}</span>
+            <ChevronRight size={14} />
+            <b>{here[1]}</b>
+          </nav>
         </div>
 
         <nav className="role-switch" aria-label="Switch role">
           {ROLES.map((r) => (
             <button key={r.id} className={role === r.id ? 'active' : ''} onClick={() => setRole(r.id)} aria-pressed={role === r.id}>
-              <r.icon size={16} />
+              <r.icon size={15} />
               <span>{r.label}</span>
               {r.id === 'doctor' && redFlags > 0 && <b className="dot-count">{redFlags}</b>}
             </button>
@@ -80,13 +106,10 @@ export default function App() {
         <div className="top-tools">
           <button className="top-search" onClick={() => setPalette(true)} aria-label="Search patients and pages">
             <Search size={15} />
-            <span>Search</span>
+            <span>Search patients and pages</span>
             <kbd>Ctrl K</kbd>
           </button>
           <NotificationBell onGo={go} />
-          <button className="top-icon" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => setHelp(true)}>
-            <Keyboard size={17} />
-          </button>
           <button
             className="top-icon"
             aria-label="Reset demo data"
@@ -100,11 +123,19 @@ export default function App() {
           >
             <RotateCcw size={16} />
           </button>
+          <span className="top-divider" aria-hidden="true" />
+          <button className="top-user" onClick={() => go({ tab: 'settings' })} title="Clinic settings" aria-label={`${state.settings.coordinator}, open clinic settings`}>
+            <span className="foot-avatar">{initialsOf(state.settings.coordinator)}</span>
+            <span className="top-user-text">
+              <b>{state.settings.coordinator}</b>
+              <small>{state.settings.clinicName}</small>
+            </span>
+          </button>
         </div>
       </header>
 
       <main className="main">
-        {role === 'care' && <CareTeam intent={intent} onIntentDone={() => setIntent(null)} />}
+        {role === 'care' && <CareTeam tab={careTab} setTab={setCareTab} openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
         {role === 'doctor' && <DoctorDashboard />}
         {role === 'patient' && <PatientView />}
       </main>

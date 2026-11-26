@@ -16,7 +16,7 @@ import { useApp } from '../store/AppContext';
 const CareCtx = createContext(null);
 export const useCare = () => useContext(CareCtx);
 
-const TABS = [
+export const CARE_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Care team' },
   { id: 'directory', label: 'Patients & care gaps', icon: Users },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
@@ -27,8 +27,7 @@ const TABS = [
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
-export default function CareTeam({ intent, onIntentDone }) {
-  const [tab, setTab] = useState('overview');
+export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) {
   const [detail, setDetail] = useState(null);
   const [wa, setWa] = useState(null);
   const [call, setCall] = useState(null);
@@ -37,13 +36,12 @@ export default function CareTeam({ intent, onIntentDone }) {
   const overdue = state.patients.filter((p) => p.status === 'Overdue').length;
   const openTasks = state.tasks.filter((t) => !t.done).length;
 
-  // Search, notifications and shortcuts land here with a tab or patient to open
+  // Search and notifications hand over a patient to open
   useEffect(() => {
-    if (!intent) return;
-    if (intent.tab) setTab(intent.tab);
-    if (intent.patientId) setDetail(intent.patientId);
-    onIntentDone();
-  }, [intent, onIntentDone]);
+    if (!openPatient) return;
+    setDetail(openPatient);
+    onPatientOpened();
+  }, [openPatient, onPatientOpened]);
 
   const api = {
     openDetail: setDetail,
@@ -63,7 +61,7 @@ export default function CareTeam({ intent, onIntentDone }) {
     <CareCtx.Provider value={api}>
       <div className="workspace">
         <aside className="sidebar">
-          {TABS.map((t) => (
+          {CARE_TABS.map((t) => (
             <div key={t.id} className="side-item">
               {t.group && <p className="sidebar-title">{t.group}</p>}
               <button className={`side-link ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
@@ -74,18 +72,10 @@ export default function CareTeam({ intent, onIntentDone }) {
             </div>
           ))}
           <div className="sidebar-foot">
-            <span className="foot-avatar" aria-hidden="true">
-              {state.settings.coordinator
-                .split(' ')
-                .map((w) => w[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase()}
-            </span>
-            <div>
-              <p>{state.settings.coordinator}</p>
-              <small>{state.settings.clinicName}</small>
-            </div>
+            <p>{state.settings.clinicName}</p>
+            <small>
+              {state.patients.length} patients, {openTasks} open tasks
+            </small>
           </div>
         </aside>
 

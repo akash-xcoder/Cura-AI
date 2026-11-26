@@ -1,7 +1,7 @@
 import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell } from 'recharts';
 import { useApp } from '../store/AppContext';
-import { computeMetrics } from '../lib/metrics';
-import { HISTORY, MONTHS } from '../data/seed';
+import { computeMetrics, pipeline, byDoctor } from '../lib/metrics';
+import { HISTORY, MONTHS, DOCTORS } from '../data/seed';
 import { OutcomePill } from '../components/ui';
 import { DROP_OFF_REASONS } from '../lib/utils';
 
@@ -23,6 +23,8 @@ export default function Analytics() {
   const m = computeMetrics(state);
 
   const reasonData = DROP_OFF_REASONS.map((r) => ({ reason: r, count: m.reasons[r] || 0 }));
+  const stages = pipeline(state);
+  const doctors = byDoctor(state, DOCTORS);
 
   return (
     <div className="page">
@@ -81,6 +83,63 @@ export default function Analytics() {
           kind="line"
           lowerIsBetter
         />
+      </div>
+
+      <div className="grid-2">
+        <article className="card">
+          <header className="card-head">
+            <h2>Outreach pipeline</h2>
+            <span className="muted small">Share of all {m.total} patients</span>
+          </header>
+          <ul className="pipeline">
+            {stages.map((st) => (
+              <li key={st.label}>
+                <span className="pipe-label">{st.label}</span>
+                <span className="pipe-bar">
+                  <i style={{ width: `${Math.max(st.pct, 2)}%` }} />
+                </span>
+                <b>{st.count}</b>
+                <small className="muted">{st.pct}%</small>
+              </li>
+            ))}
+          </ul>
+        </article>
+
+        <article className="card table-card">
+          <header className="card-head card-head-pad">
+            <h2>By doctor</h2>
+            <span className="muted small">Live from the patient list</span>
+          </header>
+          <div className="table-scroll">
+            <table className="ptable ptable-compact">
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th className="num">Patients</th>
+                  <th className="num">Overdue</th>
+                  <th className="num">Red flags</th>
+                  <th className="num">AI calls</th>
+                  <th className="num">Back in care</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doctors.map((d) => (
+                  <tr key={d.name}>
+                    <td>
+                      <b>{d.name}</b>
+                      <small className="muted block">{d.specialty}</small>
+                    </td>
+                    <td className="num">{d.patients}</td>
+                    <td className={`num ${d.overdue ? 'text-red' : ''}`}>{d.overdue}</td>
+                    <td className={`num ${d.redFlags ? 'text-red' : ''}`}>{d.redFlags}</td>
+                    <td className="num">{d.called}</td>
+                    <td className="num">{d.backPct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
       </div>
 
       <article className="card">
