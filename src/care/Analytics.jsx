@@ -4,6 +4,7 @@ import { computeMetrics, pipeline, byDoctor } from '../lib/metrics';
 import { HISTORY, MONTHS, DOCTORS } from '../data/seed';
 import { OutcomePill } from '../components/ui';
 import { DROP_OFF_REASONS } from '../lib/utils';
+import { AverageSalesChart } from '@/components/average-sales-chart';
 
 function series(hist, live) {
   return MONTHS.map((m, i) => ({ month: m, value: i < hist.length ? hist[i] : live }));
@@ -24,6 +25,18 @@ export default function Analytics() {
 
   const reasonData = DROP_OFF_REASONS.map((r) => ({ reason: r, count: m.reasons[r] || 0 }));
   const stages = pipeline(state);
+  // Six months of the back-in-care rate for the 3D chart: five from history, the current month live
+  const now = new Date();
+  const returnTrend = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    const live = i === 5;
+    return {
+      month,
+      value: live ? m.returnedPct : HISTORY.returnedPct[i],
+      note: live ? `${m.returned} of ${m.called} called patients are back in care this month` : 'Share of called patients who came back within 15 days',
+    };
+  });
   const doctors = byDoctor(state, DOCTORS);
 
   return (
@@ -34,6 +47,16 @@ export default function Analytics() {
           <p className="muted">How overdue patients are reached and brought back. The current month updates live as calls complete.</p>
         </div>
       </header>
+
+      <AverageSalesChart
+        title="Back in care after an AI call"
+        valueLabel="Returned within 15 days"
+        data={returnTrend}
+        formatValue={(v) => `${Math.round(v)}%`}
+        formatCompact={(v) => `${Math.round(v)}%`}
+        showChange={false}
+        plotHeight={200}
+      />
 
       <div className="analytics-grid">
         <MetricCard

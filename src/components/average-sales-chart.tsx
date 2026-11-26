@@ -45,6 +45,8 @@ type AverageSalesChartProps = Omit<React.ComponentPropsWithoutRef<"div">, "child
   title?: string
   /** The label over the highlighted box's value. */
   valueLabel?: string
+  /** Height of the plot in px (default 252, the kit's). Boxes scale with it. */
+  plotHeight?: number
   /** One entry per box, oldest first. Without it the kit's sample (monthly revenue) is drawn. */
   data?: AverageSalesMonth[]
   /**
@@ -87,7 +89,7 @@ type AverageSalesChartProps = Omit<React.ComponentPropsWithoutRef<"div">, "child
 }
 
 /** A box: its left edge and width, the height of its front edge, how far its side corners sit above the front corner (`side`) and its back corner above them (`back`). */
-type Box = { x: number; width: number; height: number; side: number; back: number }
+type Box = { x: number; width: number; height: number; side: number; back: number; base: number }
 type Point = [number, number]
 
 // Figma geometry ("Average Sales Chart" 1473:82809)
@@ -164,14 +166,15 @@ const NO_PERIODS: AverageSalesPeriod[] = []
  * and spread over the plot instead. The entries before the window sit further left, off the plot. Heights scale with
  * the window's highest value, and the slopes with the box width.
  */
-function layoutBoxes(values: number[], start: number, count: number, width: number): Box[] {
+function layoutBoxes(values: number[], start: number, count: number, width: number, plotHeight = PLOT_HEIGHT): Box[] {
+  const tallest = (TALLEST * plotHeight) / PLOT_HEIGHT
   const fit = count > 0 ? width / (count + (count - 1) * GAP_RATIO) : width
   const boxWidth = Math.min(fit, (MAX_BOX_WIDTH * width) / PLOT_WIDTH)
   const gap = count > 1 ? (width - count * boxWidth) / (count - 1) : boxWidth * GAP_RATIO
   const max = Math.max(0, ...values.slice(start, start + count))
   const scale = boxWidth / BOX_WIDTH
   return values.map((value, i) => {
-    const total = max > 0 ? (TALLEST * Math.max(0, value)) / max : 0
+    const total = max > 0 ? (tallest * Math.max(0, value)) / max : 0
     const height = total / (1 + (SIDE + BACK) * scale)
     return {
       x: (count > 1 ? 0 : (width - boxWidth) / 2) + (i - start) * (boxWidth + gap),
@@ -179,16 +182,17 @@ function layoutBoxes(values: number[], start: number, count: number, width: numb
       height,
       side: SIDE * height * scale,
       back: BACK * height * scale,
+      base: plotHeight,
     }
   })
 }
 
 /** The corners of a box `level` (0–1) full: its front corner on the plot's bottom, the slopes of the whole box. */
-function corners({ x, width, height, side, back }: Box, level = 1) {
+function corners({ x, width, height, side, back, base }: Box, level = 1) {
   const h = height * level
   const mid = x + width / 2
   const right = x + width
-  const y = PLOT_HEIGHT
+  const y = base
   return {
     frontBottom: [mid, y] as Point,
     leftBottom: [x, y - side] as Point,
@@ -261,6 +265,7 @@ function AverageSalesChart({
   formatCompact,
   showChange: showChangeProp,
   onMoreClick,
+  plotHeight = PLOT_HEIGHT,
   locale = "en-US",
   currency = "USD",
   className,
@@ -286,9 +291,9 @@ function AverageSalesChart({
       if (data[next]) onIndexChange?.(next, data[next])
     },
   })
-  const [plotRef, plot] = useChartSize<HTMLDivElement>({ width: PLOT_WIDTH, height: PLOT_HEIGHT })
+  const [plotRef, plot] = useChartSize<HTMLDivElement>({ width: PLOT_WIDTH, height: plotHeight })
   const width = plot.width || PLOT_WIDTH
-  const boxes = React.useMemo(() => layoutBoxes(data.map((m) => m.value), start, count, width), [data, start, count, width])
+  const boxes = React.useMemo(() => layoutBoxes(data.map((m) => m.value), start, count, width, plotHeight), [data, start, count, width, plotHeight])
   const keys = React.useMemo(() => entryKeys(data), [data])
   const layoutKey = `${keys.join(";")}|${boxes.map((b) => [b.x, b.width, b.height].map(r3).join(",")).join(";")}`
   // the distance from one box to the next: the room a label has under its box
@@ -650,7 +655,7 @@ function AverageSalesChart({
             ref={plotRef}
             data-slot="average-sales-chart-plot"
             className="relative touch-pan-y"
-            style={{ height: PLOT_HEIGHT }}
+            style={{ height: plotHeight }}
             onPointerMove={(event) => setHovered(pointerMonth(event))}
             onPointerLeave={() => setHovered(null)}
             onPointerUp={(event) => {
@@ -673,7 +678,7 @@ function AverageSalesChart({
                 </linearGradient>
                 {/* the entries before the period wait left of the plot */}
                 <clipPath id={`${ids}-plot`}>
-                  <rect x={0} y={-PLOT_HEIGHT} width={width} height={PLOT_HEIGHT * 2} />
+                  <rect x={0} y={-plotHeight} width={width} height={plotHeight * 2} />
                 </clipPath>
               </defs>
               <g clipPath={`url(#${ids}-plot)`}>

@@ -60,7 +60,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'neutral', descripti
   return (
     <Tag
       onClick={onClick}
-      className={cn(cardSurface, 'block w-full px-4 py-3.5 text-left sm:px-5 sm:py-4', onClick && 'kit-card-link', className)}
+      className={cn(cardSurface, 'flex w-full flex-col px-4 py-3.5 text-left sm:px-5 sm:py-4', onClick && 'kit-card-link', className)}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 text-[12.5px] font-medium leading-4 text-text-sub-600">{label}</div>

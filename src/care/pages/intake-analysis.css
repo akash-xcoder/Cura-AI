@@ -1,0 +1,152 @@
+/* Intake analysis page. Every class here is prefixed ink- */
+
+/* Lets a card shrink inside the grid instead of widening the page */
+.ink-card {
+  min-width: 0;
+}
+
+/* Ranked breakdown: a caption row, then one row per group */
+.ink-breakdown {
+  padding: 6px 0 8px;
+}
+.ink-head,
+.ink-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 40px;
+  column-gap: 10px;
+  align-items: baseline;
+}
+.ink-linked .ink-head,
+.ink-linked .ink-row-top {
+  grid-template-columns: minmax(0, 1fr) 56px 40px 14px;
+}
+.ink-head {
+  padding: 8px 16px 4px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.ink-head span:not(:first-child) {
+  text-align: right;
+}
+
+.ink-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-row {
+  display: block;
+  width: 100%;
+  padding: 9px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+}
+.ink-row-link {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ink-row-link:hover {
+  background: var(--brand-soft);
+}
+.ink-row-link:focus-visible {
+  position: relative;
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--focus);
+}
+
+.ink-row-label {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.ink-row-label small {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.ink-row-count {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ink-row-share {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ink-row-go {
+  display: inline-flex;
+  align-self: center;
+  color: var(--ink-3);
+}
+.ink-row-link:hover .ink-row-go {
+  color: var(--brand);
+}
+.ink-zero .ink-row-label,
+.ink-zero .ink-row-count {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.ink-bar {
+  display: block;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ink-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.ink-row-link:hover .ink-bar {
+  background: var(--lav-strong);
+}
+
+/* Stacked chart */
+.ink-chart {
+  min-width: 0;
+}
+.ink-legend-text {
+  color: var(--ink-2);
+}
+
+/* Closing sentence */
+.ink-finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.ink-finding svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--brand);
+}
+.ink-finding span {
+  min-width: 0;
+}
+.ink-finding b {
+  color: var(--ink);
+  font-weight: 600;
+}

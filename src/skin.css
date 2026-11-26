@@ -2214,3 +2214,82 @@ button[role='combobox'] > span:first-child {
 .queue li > .row-actions {
   margin-left: auto;
 }
+
+/* ===== 3D box chart sits in the same card shell as the rest of the app ===== */
+.mebius-chart.mc-card {
+  border-radius: 8px;
+  padding: 20px;
+}
+
+/* ===== QA fixes ===== */
+/* Screen-reader-only labels inside a table are absolutely positioned; without a
+   positioned scroll box they escape its clipping and widen the whole page once
+   the table is scrolled sideways (seen on phones). */
+.table-scroll {
+  position: relative;
+}
+/* Chart value: smaller so it never runs into the boxes */
+.mebius-chart .mc-typo-heading-04-semibold {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+.mebius-chart .mc-typo-heading-01-semibold {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+/* ===== QA fixes ===== */
+@media (max-width: 640px) {
+  /* Outreach cards: the count and bulk button drop under the title instead of
+     squeezing it ("5 / patients" was breaking over two lines) */
+  .card > .card-head {
+    flex-wrap: wrap;
+  }
+  .card-tools {
+    flex: none;
+  }
+  .card-tools .muted {
+    white-space: nowrap;
+  }
+  /* Outreach rows: same wrap on every row (status chip and button under the name) */
+  .out-list li > .queue-who:first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* Insights card when everything is handled */
+.insights-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.insights-caption svg {
+  color: var(--green);
+}
+.insights-done .insight-body p {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* Choice buttons wrap to a second row instead of spilling into the next field */
+.field {
+  min-width: 0;
+}
+.choice {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.choice-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Overview: the insights list is as tall as the chart beside it, then scrolls */
+.insights {
+  max-height: 262px;
+}

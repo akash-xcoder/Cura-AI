@@ -2,24 +2,29 @@ import { useState } from 'react';
 import { CalendarCheck, Clock3, FlaskConical, PhoneCall, Siren, Sparkles, Check, CalendarClock, UserPlus, MessageCircle, CircleCheck } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { computeMetrics } from '../lib/metrics';
-import { HISTORY } from '../data/seed';
 import { useCare } from './CareTeam';
 import { Avatar, RiskBadge, GapTag, Btn } from '../components/ui';
 import { PageHeader, StatCard, SectionCard, SectionIcon, ToneBadge, EmptyState, Select } from '../components/kit';
 import { AverageSalesChart } from '@/components/average-sales-chart';
 import { fullName, daysOverdue, todayISO } from '../lib/utils';
+import { HISTORY } from '../data/seed';
 
 export default function Overview() {
   const { state, dispatch } = useApp();
   const care = useCare();
   const [group, setGroup] = useState('Overdue');
   const m = computeMetrics(state);
-  // One 3D box per risk level; the note under the value explains the selected box
-  const riskBoxes = ['High', 'Moderate', 'Low'].map((k) => {
-    const value = m.risk[k] || 0;
-    const delta = HISTORY.riskWeekly[k];
-    const pct = Math.round((value / Math.max(m.total, 1)) * 100);
-    return { label: k, value, note: `${pct}% of all ${m.total} patients, ${delta > 0 ? '+' : ''}${delta} this week` };
+  // Five 3D boxes: high-risk patients by month. Earlier months are demo history; the current month is live.
+  const thisMonth = new Date();
+  const riskBoxes = Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(thisMonth.getFullYear(), thisMonth.getMonth() - (4 - i), 1);
+    const live = i === 4;
+    const pct = Math.round((m.risk.High / Math.max(m.total, 1)) * 100);
+    return {
+      month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`,
+      value: live ? m.risk.High : HISTORY.highRisk[i],
+      note: live ? `${pct}% of all ${m.total} patients are high risk today` : 'High-risk patients at the end of the month',
+    };
   });
 
   // Red flags first, then the newest insights
@@ -93,10 +98,14 @@ export default function Overview() {
       <div className="grid gap-4 lg:grid-cols-2">
         <AverageSalesChart
           title="Patient risk"
-          valueLabel="Patients in this group"
+          valueLabel="High-risk patients"
           data={riskBoxes}
-          defaultIndex={0}
-          formatValue={(v) => `${v} patient${v === 1 ? '' : 's'}`}
+          plotHeight={190}
+          showChange={false}
+          formatValue={(v) => {
+            const count = Math.round(v);
+            return `${count} patient${count === 1 ? '' : 's'}`;
+          }}
           onMoreClick={() => care.goTo('directory', 'High Risk')}
         />
 

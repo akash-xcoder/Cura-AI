@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
-import { makeSeed, DEFAULT_SETTINGS } from '../data/seed';
+import { makeSeed, DEFAULT_SETTINGS, extraInsights } from '../data/seed';
 import { addDays, todayISO, uid, fullName, nowStamp, fmtDate, fmtHour } from '../lib/utils';
 import { whatsappMessage, taskForCall } from '../lib/callScript';
 
@@ -11,6 +11,9 @@ const Ctx = createContext(null);
 function migrate(s) {
   return {
     ...s,
+    // demos saved before the second batch of insights get it once
+    alerts: s.insightsV2 ? s.alerts : [...extraInsights(), ...(s.alerts || [])],
+    insightsV2: true,
     version: VERSION,
     tasks: s.tasks || [],
     activity: s.activity || [],

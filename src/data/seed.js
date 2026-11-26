@@ -37,6 +37,16 @@ function phoneFor(i) {
   return `+91 98${String(10234567 + i * 731).slice(0, 8)}`;
 }
 
+// A second batch of demo insights. Also added once to demos saved before they existed.
+export function extraInsights() {
+  return [
+    { id: uid('al'), kind: 'insight', patientId: 'p4', text: 'Meera Iyer has a glucose tolerance test due today at 24 weeks — send the reminder this morning', time: 'Today, 8:15 am', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p3', text: 'Anil Verma has not replied to the HbA1c reminder for 4 days — due for an AI voice call', time: 'Today, 8:00 am', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p6', text: 'Lakshmi Narayanan agreed on the AI call to send her thyroid report — nothing uploaded yet', time: 'Yesterday', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p2', text: 'Weekend morning slots are the most requested visit time on AI calls this month', time: '3 days ago', ack: false },
+  ];
+}
+
 export function makeSeed() {
   const today = todayISO();
   const patients = RAW.map((r, i) => {
@@ -139,6 +149,7 @@ export function makeSeed() {
     { id: uid('al'), kind: 'insight', patientId: 'p5', text: 'Farhan Sheikh is delaying heart-failure review over cost — flag for Ayushman Bharat counselling', time: 'Yesterday', ack: false },
     { id: uid('al'), kind: 'insight', patientId: 'p9', text: 'Rajesh Gupta has 11 days of no response to WhatsApp — eligible for AI voice call', time: 'Yesterday', ack: false },
     { id: uid('al'), kind: 'insight', patientId: 'p2', text: 'Transport is the top drop-off reason this week for patients over 60', time: '2 days ago', ack: false },
+    ...extraInsights(),
   ];
 
   // Follow-up jobs and an activity trail derived from the seeded AI calls
@@ -176,6 +187,7 @@ export function makeSeed() {
     activity: activity.map(({ day, time, ...rest }) => ({ id: uid('ac'), ...rest, at: `${fmtDate(day)}, ${time}` })),
     settings: { ...DEFAULT_SETTINGS },
     callsTriggered: 34,
+    insightsV2: true,
     version: 4,
   };
 }
@@ -197,4 +209,5 @@ export const HISTORY = {
   returnedPct: [38, 44, 49, 55, 58],
   missedPct: [41, 39, 38, 36, 35],
   riskWeekly: { High: +2, Moderate: -1, Low: +3 },
+  highRisk: [9, 8, 8, 7], // demo history: high-risk patients at the end of the four months before this one
 };

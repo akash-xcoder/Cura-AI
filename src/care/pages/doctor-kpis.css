@@ -246,3 +246,11 @@
   color: var(--ink);
   font-weight: 600;
 }
+
+/* Figures that need attention: open red flags, lab reports waiting */
+.kpi2-fig dd.kpi2-fig-red {
+  color: var(--red);
+}
+.kpi2-fig dd.kpi2-fig-amber {
+  color: var(--amber);
+}
