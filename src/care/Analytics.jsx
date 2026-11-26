@@ -95,7 +95,7 @@ export default function Analytics() {
               <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--ink-3)' }} axisLine={false} tickLine={false} />
               <YAxis type="category" dataKey="reason" width={130} tick={{ fontSize: 12, fill: 'var(--ink-2)' }} axisLine={false} tickLine={false} />
               <Tooltip cursor={{ fill: 'var(--canvas)' }} formatter={(v) => [`${v} patients`, 'Count']} />
-              <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={18}>
+              <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={18} isAnimationActive={false}>
                 {reasonData.map((d) => (
                   <Cell key={d.reason} fill={REASON_COLORS[d.reason]} />
                 ))}
@@ -139,9 +139,9 @@ function MetricCard({ title, pct, caption, data, color, kind, lowerIsBetter, chi
             <YAxis tick={{ fontSize: 11, fill: 'var(--ink-3)' }} axisLine={false} tickLine={false} domain={[0, 100]} />
             <Tooltip formatter={(v) => [`${v}%`, title]} />
             {kind === 'area' ? (
-              <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} fill={`url(#${gid})`} dot={{ r: 3, fill: color }} />
+              <Area isAnimationActive={false} type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} fill={`url(#${gid})`} dot={{ r: 3, fill: color }} />
             ) : (
-              <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} dot={{ r: 3, fill: color }} />
+              <Line isAnimationActive={false} type="monotone" dataKey="value" stroke={color} strokeWidth={2.2} dot={{ r: 3, fill: color }} />
             )}
           </Chart>
         </ResponsiveContainer>

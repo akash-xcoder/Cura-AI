@@ -48,7 +48,7 @@ export default function Overview() {
             <div className="donut">
               <ResponsiveContainer width="100%" height={190}>
                 <PieChart>
-                  <Pie data={riskData} dataKey="value" innerRadius={58} outerRadius={84} paddingAngle={3} stroke="none">
+                  <Pie data={riskData} dataKey="value" innerRadius={58} outerRadius={84} paddingAngle={3} stroke="none" isAnimationActive={false}>
                     {riskData.map((d) => (
                       <Cell key={d.name} fill={RISK_COLORS[d.name]} />
                     ))}

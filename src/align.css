@@ -408,8 +408,8 @@
     --text-soft-400: #64748d;
   }
   .dark {
-    --primary-base: #8f7dff;
-    --primary-dark: #a497ff;
-    --primary-darker: #b9afff;
+    --primary-base: #635bff;
+    --primary-dark: #7a73ff;
+    --primary-darker: #9d97ff;
   }
 }

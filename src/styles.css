@@ -2474,3 +2474,23 @@ input:focus, select:focus, textarea:focus { border-color: transparent; box-shado
 /* AlignUI integration */
 .drawer-inner { padding: 28px; }
 .reset-btn { min-width: 0; }
+
+/* Risk card: stack the donut above the legend when the card is narrow */
+@media (max-width: 1280px) {
+  .risk-wrap { grid-template-columns: 1fr; justify-items: center; }
+  .risk-legend { width: 100%; }
+}
+
+/* Dark mode polish (Stripe dark: quiet surfaces, tinted not saturated alerts) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .alert-redflag {
+    background: color-mix(in srgb, var(--red) 10%, var(--surface));
+    border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  }
+  :root:not([data-theme='light']) .ptable .row-flag td {
+    background: color-mix(in srgb, var(--red) 8%, var(--surface));
+  }
+  :root:not([data-theme='light']) .avatar { filter: saturate(0.8) brightness(0.9); }
+  :root:not([data-theme='light']) .card,
+  :root:not([data-theme='light']) .kpi-strip { background: var(--surface); }
+}
