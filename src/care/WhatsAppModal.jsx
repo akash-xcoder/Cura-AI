@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Send, Check, CalendarClock, Upload, Clock } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
-import { whatsappMessage, LANGUAGES } from '../lib/callScript';
+import { whatsappMessage, reminderSignature, LANGUAGES } from '../lib/callScript';
 import { fullName, addDays, todayISO, fmtHour, fmtDate, TIME_SLOTS } from '../lib/utils';
 
 export default function WhatsAppModal({ id, onClose }) {
@@ -17,7 +17,7 @@ export default function WhatsAppModal({ id, onClose }) {
   const [sentText, setSentText] = useState(null); // frozen copy of what was delivered
   if (!p) return null;
 
-  const draft = sentText ?? whatsappMessage(p, lang);
+  const draft = sentText ?? whatsappMessage(p, lang, reminderSignature(state.settings));
   const reply = (r) => {
     if (r === 'reschedule') {
       dispatch({ type: 'WA_REPLY', id, reply: r, date, start: slot, label: `${fmtDate(date)}, ${fmtHour(slot)}` });

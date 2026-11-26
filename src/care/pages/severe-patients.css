@@ -414,3 +414,59 @@
 .sev-flags {
   grid-template-columns: 1fr;
 }
+
+/* ---- Red flag card, tidy-up: badge sits under the doctor line, one unbroken divider ---- */
+@container sev-flags (min-width: 820px) {
+  .sev-flag {
+    align-items: stretch;
+    row-gap: 0;
+    padding: 18px 20px 18px 24px;
+  }
+  .sev-flag-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    align-self: center;
+    gap: 2px 12px;
+  }
+  .sev-flag-head > :last-child {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .sev-flag-summary,
+  .sev-flag-when {
+    align-self: stretch;
+    padding-left: 24px;
+    border-left: 1px solid var(--hair);
+  }
+  .sev-flag-summary {
+    padding-bottom: 8px;
+  }
+  .sev-flag-when {
+    align-items: center;
+  }
+  .sev-flag-actions {
+    align-self: center;
+  }
+}
+/* One divider: drawn on the patient block, which spans the card's full height */
+@container sev-flags (min-width: 820px) {
+  .sev-flag-head {
+    align-self: stretch;
+    align-content: center;
+    padding-right: 24px;
+    border-right: 1px solid var(--hair);
+  }
+  .sev-flag-summary,
+  .sev-flag-when {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sev-flag-summary {
+    align-self: end;
+  }
+  .sev-flag-when {
+    align-self: start;
+  }
+}

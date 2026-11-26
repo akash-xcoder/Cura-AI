@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { makeSeed, DEFAULT_SETTINGS, extraInsights } from '../data/seed';
 import { addDays, todayISO, uid, fullName, nowStamp, fmtDate, fmtHour } from '../lib/utils';
-import { whatsappMessage, taskForCall } from '../lib/callScript';
+import { whatsappMessage, taskForCall, reminderSignature } from '../lib/callScript';
 
 const KEY = 'cura-ai-state-v3';
 const VERSION = 4;
@@ -102,7 +102,7 @@ function base(state, action) {
     case 'SEND_WHATSAPP':
       return updatePatient(state, action.id, (p) => {
         const lang = action.lang || state.settings.language;
-        const log = [...p.whatsapp.log, { from: 'clinic', text: whatsappMessage(p, lang), time: nowStamp() }];
+        const log = [...p.whatsapp.log, { from: 'clinic', text: whatsappMessage(p, lang, reminderSignature(state.settings)), time: nowStamp() }];
         return addTimeline({ ...p, whatsapp: { status: 'Sent', log } }, 'WhatsApp reminder sent', 'whatsapp');
       });
 
@@ -152,7 +152,8 @@ function base(state, action) {
         ? { id: uid('al'), kind: 'redflag', patientId: id, text: `${fullName(p)} reported worsening symptoms on AI call — ${p.doctor} notified`, time: nowStamp(), ack: false }
         : { id: uid('al'), kind: 'insight', patientId: id, text: `AI call with ${fullName(p)}: ${extracted.reason.toLowerCase()} — ${extracted.outcome.toLowerCase()}`, time: nowStamp(), ack: false };
       // Every call leaves one follow-up job for the care team
-      return { ...s, alerts: [alert, ...s.alerts], tasks: [newTask(taskForCall(p, extracted)), ...s.tasks] };
+      const tasks = state.settings.autoTasks === false ? s.tasks : [newTask(taskForCall(p, extracted)), ...s.tasks];
+      return { ...s, alerts: [alert, ...s.alerts], tasks };
     }
 
     case 'CONFIRM_VISIT':
@@ -274,6 +275,10 @@ function base(state, action) {
     case 'SET_SETTINGS':
       return { ...state, settings: { ...state.settings, ...action.patch } };
 
+    // Restore a backup file made with Export in Settings
+    case 'IMPORT_STATE':
+      return migrate(action.data);
+
     case 'RESET':
       return makeSeed();
 
@@ -343,6 +348,8 @@ function describe(action, prev, next) {
       return ['Patient', `${name(id)} asked for a call back from the patient app`, id];
     case 'SET_SETTINGS':
       return ['Care team', 'Updated clinic settings', null];
+    case 'IMPORT_STATE':
+      return ['Care team', 'Restored the clinic data from a backup file', null];
     default:
       return null;
   }

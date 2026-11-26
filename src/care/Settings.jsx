@@ -1,109 +1,232 @@
-import { useState } from 'react';
-import { RotateCcw, Save } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Building2, MessageCircle, PhoneCall, Stethoscope, Database, RotateCcw, Save, Download, Upload, Minus, Plus } from 'lucide-react';
+import * as Switch from '@/components/align/switch';
 import { useApp } from '../store/AppContext';
+import { useCare } from './CareTeam';
 import { Btn } from '../components/ui';
-import { LANGUAGES, whatsappMessage } from '../lib/callScript';
+import { PageHeader, SectionCard, SectionIcon, ToneBadge } from '../components/kit';
+import { DOCTORS, DEFAULT_SETTINGS } from '../data/seed';
+import { LANGUAGES, whatsappMessage, reminderSignature } from '../lib/callScript';
+import { autoCallEligible } from '../lib/metrics';
+import { todayISO } from '../lib/utils';
+
+const MIN_DAYS = 1;
+const MAX_DAYS = 14;
+
+// One setting: what it is on the left, the control on the right
+function Row({ label, hint, htmlFor, children }) {
+  return (
+    <div className="set-row">
+      <div className="set-text">
+        <label htmlFor={htmlFor}>{label}</label>
+        {hint && <small>{hint}</small>}
+      </div>
+      <div className="set-control">{children}</div>
+    </div>
+  );
+}
 
 export default function Settings() {
   const { state, dispatch, notify } = useApp();
+  const care = useCare();
   const [f, setF] = useState(state.settings);
+  const fileRef = useRef(null);
+  const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
   const dirty = JSON.stringify(f) !== JSON.stringify(state.settings);
+  const valid = f.clinicName.trim() && f.coordinator.trim();
   const sample = state.patients[0];
+  // How many patients the rule would hand to the AI agent with the value being edited
+  const matching = autoCallEligible({ ...state, settings: { ...state.settings, aiCallAfterDays: f.aiCallAfterDays } }).length;
+  const savedKb = Math.max(1, Math.round(new Blob([JSON.stringify(state)]).size / 1024));
 
   const save = (e) => {
-    e.preventDefault();
-    const days = Math.min(Math.max(Number(f.aiCallAfterDays) || 1, 1), 14);
-    const patch = {
-      clinicName: f.clinicName.trim() || state.settings.clinicName,
-      coordinator: f.coordinator.trim() || state.settings.coordinator,
-      language: f.language,
-      aiCallAfterDays: days,
-    };
+    e?.preventDefault();
+    if (!valid) return;
+    const patch = { ...f, clinicName: f.clinicName.trim(), coordinator: f.coordinator.trim(), clinicPhone: (f.clinicPhone || '').trim() };
     dispatch({ type: 'SET_SETTINGS', patch });
     setF(patch);
     notify('Settings saved');
   };
 
+  const stepDays = (by) => set({ aiCallAfterDays: Math.min(MAX_DAYS, Math.max(MIN_DAYS, f.aiCallAfterDays + by)) });
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `cura-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    notify('Backup downloaded', 'blue');
+  };
+
+  const importBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.patients) || !Array.isArray(data.appts)) throw new Error('not a backup');
+      if (!window.confirm(`Replace the current data with this backup (${data.patients.length} patients)?`)) return;
+      dispatch({ type: 'IMPORT_STATE', data });
+      setF({ ...DEFAULT_SETTINGS, ...(data.settings || {}) });
+      notify('Backup restored', 'blue');
+    } catch (err) {
+      notify('That file is not a Cura AI backup', 'red');
+    }
+  };
+
+  const reset = () => {
+    if (!window.confirm('Reset the demo to its starting data?')) return;
+    dispatch({ type: 'RESET' });
+    setF({ ...DEFAULT_SETTINGS });
+    notify('Demo data reset', 'blue');
+  };
+
   return (
-    <div className="page page-narrow">
-      <header className="page-head">
-        <div>
-          <h1>Settings</h1>
-          <p className="muted">Clinic details and the rules the outreach follows.</p>
-        </div>
-      </header>
+    <form className="page page-narrow" onSubmit={save}>
+      <PageHeader
+        title="Settings"
+        description="Clinic details, how reminders are written, and the rules the outreach follows."
+        badge={dirty ? <ToneBadge tone="warning">Unsaved changes</ToneBadge> : <ToneBadge tone="success">All changes saved</ToneBadge>}
+        actions={
+          <>
+            <Btn type="button" variant="ghost" disabled={!dirty} onClick={() => setF(state.settings)}>
+              Discard
+            </Btn>
+            <Btn type="submit" variant="primary" disabled={!dirty || !valid}>
+              <Save size={15} /> Save settings
+            </Btn>
+          </>
+        }
+      />
 
-      <form className="card form" onSubmit={save}>
-        <fieldset>
-          <legend>Clinic profile</legend>
-          <div className="form-grid">
-            <label className="field">
-              <span>Clinic name</span>
-              <input value={f.clinicName} onChange={(e) => setF({ ...f, clinicName: e.target.value })} />
-            </label>
-            <label className="field">
-              <span>Care coordinator</span>
-              <input value={f.coordinator} onChange={(e) => setF({ ...f, coordinator: e.target.value })} />
-            </label>
+      <SectionCard title="Clinic profile" description="Shown in the sidebar, the header and on reminders" icon={<SectionIcon icon={Building2} />} flush>
+        <Row label="Clinic name" htmlFor="set-clinic">
+          <input id="set-clinic" value={f.clinicName} onChange={(e) => set({ clinicName: e.target.value })} aria-invalid={!f.clinicName.trim()} />
+        </Row>
+        <Row label="Care coordinator" hint="The person greeted on the Overview page" htmlFor="set-coord">
+          <input id="set-coord" value={f.coordinator} onChange={(e) => set({ coordinator: e.target.value })} aria-invalid={!f.coordinator.trim()} />
+        </Row>
+        <Row label="Front-desk phone" hint="Added to the reminder signature" htmlFor="set-phone">
+          <input id="set-phone" type="tel" value={f.clinicPhone || ''} onChange={(e) => set({ clinicPhone: e.target.value })} placeholder="+91 11 4000 1234" />
+        </Row>
+      </SectionCard>
+
+      <SectionCard title="WhatsApp reminders" description="Language and signature of the Stage 1 reminder" icon={<SectionIcon icon={MessageCircle} />} flush>
+        <Row label="Default language" hint="Can still be changed for each reminder before sending">
+          <div className="seg seg-inline" role="group" aria-label="Default reminder language">
+            {LANGUAGES.map((l) => (
+              <button type="button" key={l.id} className={f.language === l.id ? 'active' : ''} aria-pressed={f.language === l.id} onClick={() => set({ language: l.id })}>
+                {l.label}
+              </button>
+            ))}
           </div>
-        </fieldset>
+        </Row>
+        <Row label="Sign reminders" hint="End each message with the clinic name and phone" htmlFor="set-sign">
+          <Switch.Root id="set-sign" checked={!!f.signReminders} onCheckedChange={(on) => set({ signReminders: on })} />
+        </Row>
+        {sample && (
+          <div className="set-preview">
+            <small>Preview for {sample.firstName}</small>
+            <p className="wa-preview">{whatsappMessage(sample, f.language, reminderSignature(f))}</p>
+          </div>
+        )}
+      </SectionCard>
 
-        <fieldset>
-          <legend>Outreach rules</legend>
-          <div className="form-grid">
-            <div className="field" role="group" aria-label="Default reminder language">
-              <span>Default reminder language</span>
-              <div className="choice">
-                {LANGUAGES.map((l) => (
-                  <button type="button" key={l.id} className={`choice-btn ${f.language === l.id ? 'on' : ''}`} onClick={() => setF({ ...f, language: l.id })}>
-                    {l.label}
-                  </button>
-                ))}
-              </div>
+      <SectionCard title="Escalation rules" description="When the AI voice agent steps in, and what happens after a call" icon={<SectionIcon icon={PhoneCall} />} flush>
+        <Row label="AI call after" hint={`Days overdue with no WhatsApp reply. ${matching} patient${matching === 1 ? '' : 's'} match this rule right now.`}>
+          <div className="stepper" role="group" aria-label="Days before an AI call">
+            <button type="button" aria-label="One day fewer" disabled={f.aiCallAfterDays <= MIN_DAYS} onClick={() => stepDays(-1)}>
+              <Minus size={14} />
+            </button>
+            <output>
+              {f.aiCallAfterDays} day{f.aiCallAfterDays === 1 ? '' : 's'}
+            </output>
+            <button type="button" aria-label="One day more" disabled={f.aiCallAfterDays >= MAX_DAYS} onClick={() => stepDays(1)}>
+              <Plus size={14} />
+            </button>
+          </div>
+        </Row>
+        <Row label="Create a follow-up task after every AI call" hint="The next step lands in Tasks, for example sending a lab upload link" htmlFor="set-tasks">
+          <Switch.Root id="set-tasks" checked={f.autoTasks !== false} onCheckedChange={(on) => set({ autoTasks: on })} />
+        </Row>
+      </SectionCard>
+
+      <SectionCard
+        title="Care team"
+        description="Doctors and how many patients each one is following"
+        icon={<SectionIcon icon={Stethoscope} />}
+        actions={
+          <Btn type="button" variant="ghost" size="sm" onClick={() => care.goTo('kpi')}>
+            Doctor KPIs
+          </Btn>
+        }
+        flush
+      >
+        <div className="table-scroll">
+          <table className="ptable ptable-compact">
+            <thead>
+              <tr>
+                <th>Doctor</th>
+                <th>Specialty</th>
+                <th className="num">Patients</th>
+                <th className="num">Overdue</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DOCTORS.map((d) => {
+                const mine = state.patients.filter((p) => p.doctor === d.name);
+                const overdue = mine.filter((p) => p.status === 'Overdue').length;
+                return (
+                  <tr key={d.name}>
+                    <td>
+                      <b>{d.name}</b>
+                    </td>
+                    <td>{d.specialty}</td>
+                    <td className="num">{mine.length}</td>
+                    <td className={`num ${overdue ? 'text-red' : ''}`}>{overdue}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="set-note">To move a patient to another doctor, open the patient and change "Assigned doctor".</p>
+      </SectionCard>
+
+      <SectionCard title="Data and backup" description="Everything is saved in this browser only" icon={<SectionIcon icon={Database} />} flush>
+        <dl className="set-stats">
+          {[
+            ['Patients', state.patients.length],
+            ['Appointments', state.appts.length],
+            ['Tasks', state.tasks.length],
+            ['Log entries', state.activity.length],
+            ['Saved size', `${savedKb} KB`],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
-            <label className="field">
-              <span>AI call after (days overdue with no reply)</span>
-              <input type="number" min="1" max="14" value={f.aiCallAfterDays} onChange={(e) => setF({ ...f, aiCallAfterDays: e.target.value })} />
-              <small className="muted">Used by “Auto-call” in the outreach simulator.</small>
-            </label>
-            {sample && (
-              <div className="field wide">
-                <span>Reminder preview</span>
-                <p className="wa-preview">{whatsappMessage(sample, f.language)}</p>
-              </div>
-            )}
-          </div>
-        </fieldset>
-
-        <div className="form-actions">
-          <Btn type="button" variant="ghost" disabled={!dirty} onClick={() => setF(state.settings)}>
-            Discard changes
+          ))}
+        </dl>
+        <Row label="Download a backup" hint="A file with every patient, appointment, task and setting">
+          <Btn type="button" variant="ghost" onClick={exportBackup}>
+            <Download size={15} /> Export backup
           </Btn>
-          <Btn type="submit" variant="primary" disabled={!dirty}>
-            <Save size={15} /> Save settings
+        </Row>
+        <Row label="Restore from a backup" hint="Replaces what is saved in this browser with the file">
+          <Btn type="button" variant="ghost" onClick={() => fileRef.current?.click()}>
+            <Upload size={15} /> Choose file
           </Btn>
-        </div>
-      </form>
-
-      <article className="card settings-demo">
-        <div>
-          <h2>Demo data</h2>
-          <p className="muted small">
-            {state.patients.length} patients, {state.tasks.length} tasks and {state.activity.length} log entries are saved in this browser.
-          </p>
-        </div>
-        <Btn
-          variant="outline-red"
-          onClick={() => {
-            if (window.confirm('Reset the demo to its starting data?')) {
-              dispatch({ type: 'RESET' });
-              notify('Demo data reset', 'blue');
-            }
-          }}
-        >
-          <RotateCcw size={15} /> Reset demo data
-        </Btn>
-      </article>
-    </div>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
+        </Row>
+        <Row label="Reset demo data" hint="Back to the 15 starting patients. Settings go back to their defaults too.">
+          <Btn type="button" variant="outline-red" onClick={reset}>
+            <RotateCcw size={15} /> Reset
+          </Btn>
+        </Row>
+      </SectionCard>
+    </form>
   );
 }

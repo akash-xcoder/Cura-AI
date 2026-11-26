@@ -104,7 +104,18 @@ export const LANGUAGES = [
   { id: 'hi', label: 'हिंदी' },
 ];
 
-export function whatsappMessage(p, lang = 'en') {
+// `sign` ({ name, phone }) adds the clinic's signature under the message
+export function whatsappMessage(p, lang = 'en', sign = null) {
+  const body = whatsappBody(p, lang);
+  return sign?.name ? `${body}\n\n— ${sign.name}${sign.phone ? `, ${sign.phone}` : ''}` : body;
+}
+
+// The signature for reminders, or null when the clinic turned it off
+export function reminderSignature(settings) {
+  return settings.signReminders ? { name: settings.clinicName, phone: settings.clinicPhone } : null;
+}
+
+function whatsappBody(p, lang) {
   if (lang === 'hi') return whatsappHindi(p);
   const when = fmtDate(p.dueDate, { weekday: 'long', day: 'numeric', month: 'short' });
   if (p.gapType === 'Pending Lab') {

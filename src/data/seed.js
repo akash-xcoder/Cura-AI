@@ -6,6 +6,9 @@ export const DEFAULT_SETTINGS = {
   coordinator: 'Neha Kapoor',
   language: 'en', // default WhatsApp reminder language
   aiCallAfterDays: 3, // days overdue with no reply before the AI agent calls
+  clinicPhone: '+91 11 4000 1234', // demo front-desk number
+  signReminders: true, // end WhatsApp reminders with the clinic name and number
+  autoTasks: true, // every AI call leaves a follow-up task for the care team
 };
 
 export const DOCTORS = [
