@@ -46,7 +46,7 @@ type RevenueByProductLineChartProps = Omit<React.ComponentPropsWithoutRef<"div">
   caption?: string
   /** The small label over the plot, left of the legend ("Churn rate %" in the kit). None by default with your data. */
   axisLabel?: string
-  /** The bars of each group, left to right (two in the kit). */
+  /** The bars of each group, left to right (two in the kit). Default: the kit's with no data, else the first two keys of `data[0].values`. */
   series?: RevenueByProductLineSeries[]
   /** The groups, left to right (2–6 fit best). Without it the kit's sample is drawn. */
   data?: RevenueByProductLineDatum[]
@@ -263,7 +263,11 @@ function RevenueByProductLineChart({
   // the kit's sample (and its caption, label, axis and note) only when no data is given
   const sample = !dataProp
   const data = dataProp ?? sampleRevenueByProductLineData
-  const series = seriesProp ?? (sample ? sampleRevenueByProductLineSeries : [])
+  // without `series`, your data's first two value keys are the series, labelled by their keys
+  const series = React.useMemo(
+    () => seriesProp ?? (sample ? sampleRevenueByProductLineSeries : Object.keys(data[0]?.values ?? {}).slice(0, 2).map((key) => ({ key, label: key }))),
+    [seriesProp, sample, data],
+  )
   const caption = captionProp ?? (sample ? "Churn rate comparison across revenue streams" : undefined)
   const axisLabel = axisLabelProp ?? (sample ? "Churn rate %" : undefined)
   const max = maxProp !== undefined && maxProp > 0 ? maxProp : sample ? SAMPLE_MAX : 100
