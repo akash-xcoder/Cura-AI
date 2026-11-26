@@ -188,6 +188,14 @@ function base(state, action) {
       return s;
     }
 
+    // Reception marks the patient as arrived for today's appointment
+    case 'CHECK_IN': {
+      const appt = state.appts.find((a) => a.id === action.apptId);
+      if (!appt || appt.arrivedAt) return state;
+      const s = { ...state, appts: state.appts.map((a) => (a.id === appt.id ? { ...a, arrivedAt: nowStamp() } : a)) };
+      return updatePatient(s, appt.patientId, (p) => addTimeline(p, 'Checked in at reception', 'visit'));
+    }
+
     // Doctor books a brand-new slot from the calendar
     case 'ADD_APPT': {
       const p = state.patients.find((x) => x.id === action.patientId);
@@ -300,6 +308,10 @@ function describe(action, prev, next) {
       const appt = next.appts.find((a) => a.id === action.apptId);
       if (!appt) return null;
       return ['Doctor', `Appointment for ${name(appt.patientId)} on ${fmtDate(appt.date)} set to ${appt.status.toLowerCase()}`, appt.patientId];
+    }
+    case 'CHECK_IN': {
+      const appt = next.appts.find((a) => a.id === action.apptId);
+      return appt ? ['Care team', `Checked in ${name(appt.patientId)} at reception`, appt.patientId] : null;
     }
     case 'ADD_APPT':
       return ['Doctor', `Booked ${name(action.patientId)} for ${fmtDate(action.date)}, ${fmtHour(action.start)}`, action.patientId];

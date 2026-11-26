@@ -16,6 +16,7 @@ export default function WeekCalendar({ doctor }) {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [edit, setEdit] = useState(null); // { appt, x, y }
+  const [book, setBook] = useState(null); // { date, start, x, y }
   const today = todayISO();
 
   const days = Array.from({ length: 6 }, (_, i) => addDays(weekStart, i));
@@ -44,6 +45,18 @@ export default function WeekCalendar({ doctor }) {
     const y = Math.min(Math.max(12, r.top), window.innerHeight - 340);
     setEdit({ appt: a, x, y });
   };
+
+  // Clicking empty space in a day column starts a booking at the nearest half hour
+  const openBook = (e, date) => {
+    if (e.target !== e.currentTarget && !e.target.classList.contains('wg-line')) return;
+    const col = e.currentTarget.getBoundingClientRect();
+    const start = Math.min(Math.max(9 + Math.floor(((e.clientY - col.top) / HOUR_PX) * 2) / 2, 9), 16.5);
+    const w = 300;
+    const x = Math.min(Math.max(12, e.clientX + 12 + w > window.innerWidth ? e.clientX - w - 12 : e.clientX + 12), window.innerWidth - w - 12);
+    const y = Math.min(Math.max(12, e.clientY - 20), window.innerHeight - 320);
+    setBook({ date, start, x, y });
+  };
+  const myPatients = state.patients.filter((p) => p.doctor === doctor);
 
   return (
     <article className="card cal-card">
@@ -128,7 +141,7 @@ export default function WeekCalendar({ doctor }) {
                 ))}
               </div>
               {days.map((d) => (
-                <div key={d} className={`wg-col ${d === today ? 'today' : ''}`} style={{ height: (HOURS.length - 1) * HOUR_PX }}>
+                <div key={d} className={`wg-col ${d === today ? 'today' : ''}`} style={{ height: (HOURS.length - 1) * HOUR_PX }} onClick={(e) => openBook(e, d)} title="Click an empty slot to book a patient">
                   {HOURS.slice(0, -1).map((h) => (
                     <span key={h} className="wg-line" style={{ top: (h - 9) * HOUR_PX }} />
                   ))}
@@ -175,7 +188,85 @@ export default function WeekCalendar({ doctor }) {
           }}
         />
       )}
+
+      {book && (
+        <BookPopover
+          key={`${book.date}-${book.start}`}
+          book={book}
+          patients={myPatients}
+          onClose={() => setBook(null)}
+          onSave={(vals) => {
+            dispatch({ type: 'ADD_APPT', ...vals });
+            const p = patientsById[vals.patientId];
+            notify(`${fullName(p)} booked for ${fmtHour(vals.start)}`, 'blue');
+            setBook(null);
+          }}
+        />
+      )}
     </article>
+  );
+}
+
+function BookPopover({ book, patients, onClose, onSave }) {
+  const [patientId, setPatientId] = useState(patients[0]?.id || '');
+  const [start, setStart] = useState(book.start);
+  const [apptType, setApptType] = useState('Follow-up');
+  const dateLabel = parseISO(book.date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  const slots = TIME_SLOTS.includes(book.start) ? TIME_SLOTS : [...TIME_SLOTS, book.start].sort((a, b) => a - b);
+
+  return (
+    <>
+      <div className="pop-backdrop" onClick={onClose} />
+      <div className="popover" style={{ left: book.x, top: book.y }} role="dialog" aria-label="Book appointment">
+        <header>
+          <div>
+            <b>Book appointment</b>
+            <small className="muted block">{dateLabel}</small>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <X size={16} />
+          </button>
+        </header>
+        {patients.length === 0 ? (
+          <p className="muted small">This doctor has no patients yet. Register one from the care team view.</p>
+        ) : (
+          <>
+            <label className="field">
+              <span>Patient</span>
+              <Select value={patientId} onChange={(e) => setPatientId(e.target.value)}>
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {fullName(p)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="field">
+              <span>Time</span>
+              <Select value={start} onChange={(e) => setStart(Number(e.target.value))}>
+                {slots.map((s) => (
+                  <option key={s} value={s}>
+                    {fmtHour(s)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="field">
+              <span>Visit type</span>
+              <input value={apptType} onChange={(e) => setApptType(e.target.value)} placeholder="Follow-up" />
+            </label>
+            <div className="pop-actions">
+              <Btn variant="ghost" size="sm" onClick={onClose}>
+                Cancel
+              </Btn>
+              <Btn variant="primary" size="sm" disabled={!patientId} onClick={() => onSave({ patientId, date: book.date, start, apptType: apptType.trim() || 'Follow-up' })}>
+                Book
+              </Btn>
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Btn, Select } from '../components/ui';
 import { useRef, useState } from 'react';
-import { CalendarCheck, CalendarClock, FlaskConical, AlertCircle, Upload, Check, MessageCircle, Bot, FileText } from 'lucide-react';
+import { CalendarCheck, CalendarClock, FlaskConical, AlertCircle, Upload, Check, MessageCircle, Bot, FileText, PhoneIncoming } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 
@@ -195,6 +195,27 @@ export default function PatientView() {
                 <p>{p.call ? plainSummary(p) : 'No check-in calls yet.'}</p>
                 {p.call && <small>{fmtLongDate(p.call.at)}</small>}
               </div>
+            </div>
+          </section>
+
+          <section className="pv-section">
+            <h3>Need to talk to us?</h3>
+            <div className="pv-card pv-help">
+              <p>{p.callbackRequested ? 'We have your request. The care team will call you back today.' : `Ask ${state.settings.clinicName} to call you back about your visit, tests or medicines.`}</p>
+              <div className="pv-actions">
+                <Btn
+                  variant={p.callbackRequested ? 'ghost' : 'primary'}
+                  disabled={p.callbackRequested}
+                  onClick={() => {
+                    dispatch({ type: 'REQUEST_CALLBACK', id: p.id });
+                    notify('Call back requested. The care team has been told.');
+                  }}
+                >
+                  {p.callbackRequested ? <Check size={16} /> : <PhoneIncoming size={16} />}
+                  {p.callbackRequested ? 'Call back requested' : 'Request a call back'}
+                </Btn>
+              </div>
+              {p.call?.redFlag && !p.reviewed && <p className="pv-urgent">If your symptoms get worse, call 108 or go to the nearest emergency room.</p>}
             </div>
           </section>
 

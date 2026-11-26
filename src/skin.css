@@ -1930,3 +1930,66 @@ textarea:focus,
   white-space: nowrap;
   font-size: 0.8125rem;
 }
+
+/* ===== Doctor: today's schedule ===== */
+.agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.agenda li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.agenda li:first-child {
+  border-top: 0;
+}
+.agenda li:hover {
+  background: var(--brand-soft);
+}
+.agenda-time {
+  flex: none;
+  width: 72px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.agenda .queue-who {
+  flex: 1 1 220px;
+}
+.wg-col {
+  cursor: copy;
+}
+.wg-col .appt {
+  cursor: pointer;
+}
+.popover {
+  border: 0;
+  border-radius: 12px;
+}
+.doctor-page .remind-grid {
+  gap: 16px;
+}
+
+/* ===== Patient view ===== */
+.pv-help p {
+  color: var(--ink-2);
+}
+.pv-urgent {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: var(--red-ink) !important;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.pv-head {
+  background: var(--brand);
+}
