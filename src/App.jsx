@@ -21,9 +21,17 @@ const initialsOf = (name) =>
     .join('')
     .toUpperCase();
 
+// The address bar carries the current page (#/reception, #/doctor) so a page can be bookmarked or shared
+function readHash() {
+  const key = window.location.hash.replace(/^#\/?/, '');
+  if (key === 'doctor' || key === 'patient') return { role: key };
+  if (CARE_TABS.some((t) => t.id === key)) return { role: 'care', tab: key };
+  return null;
+}
+
 export default function App() {
-  const [role, setRole] = useState('care');
-  const [careTab, setCareTab] = useState('overview');
+  const [role, setRole] = useState(() => readHash()?.role || 'care');
+  const [careTab, setCareTab] = useState(() => readHash()?.tab || 'overview');
   const [openPatient, setOpenPatient] = useState(null); // patient the care team view should open next
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
@@ -41,6 +49,22 @@ export default function App() {
     if (dest.patientId) setOpenPatient(dest.patientId);
   }, []);
   const clearOpenPatient = useCallback(() => setOpenPatient(null), []);
+
+  // Keep the address bar and the current page in step, both ways
+  useEffect(() => {
+    const next = `#/${role === 'care' ? careTab : role}`;
+    if (window.location.hash !== next) window.history.replaceState(null, '', next);
+  }, [role, careTab]);
+  useEffect(() => {
+    const onHash = () => {
+      const dest = readHash();
+      if (!dest) return;
+      setRole(dest.role);
+      if (dest.tab) setCareTab(dest.tab);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     const onKey = (e) => {

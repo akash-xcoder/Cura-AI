@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { CalendarCheck, Clock3, FlaskConical, PhoneCall, Siren, Sparkles, Check, ShieldAlert, CalendarClock, UserPlus, MessageCircle, CircleCheck } from 'lucide-react';
+import { CalendarCheck, Clock3, FlaskConical, PhoneCall, Siren, Sparkles, Check, CalendarClock, UserPlus, MessageCircle, CircleCheck } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { computeMetrics } from '../lib/metrics';
 import { HISTORY } from '../data/seed';
 import { useCare } from './CareTeam';
 import { Avatar, RiskBadge, GapTag, Btn } from '../components/ui';
 import { PageHeader, StatCard, SectionCard, SectionIcon, ToneBadge, EmptyState, Select } from '../components/kit';
+import { AverageSalesChart } from '@/components/average-sales-chart';
 import { fullName, daysOverdue, todayISO } from '../lib/utils';
-
-const RISK_COLORS = { High: 'var(--red)', Moderate: 'var(--amber)', Low: 'var(--green)' };
 
 export default function Overview() {
   const { state, dispatch } = useApp();
   const care = useCare();
   const [group, setGroup] = useState('Overdue');
   const m = computeMetrics(state);
-  const riskData = ['High', 'Moderate', 'Low'].map((k) => ({ name: k, value: m.risk[k] || 0 }));
+  // One 3D box per risk level; the note under the value explains the selected box
+  const riskBoxes = ['High', 'Moderate', 'Low'].map((k) => {
+    const value = m.risk[k] || 0;
+    const delta = HISTORY.riskWeekly[k];
+    const pct = Math.round((value / Math.max(m.total, 1)) * 100);
+    return { label: k, value, note: `${pct}% of all ${m.total} patients, ${delta > 0 ? '+' : ''}${delta} this week` };
+  });
 
   // Red flags first, then the newest insights
   const alerts = state.alerts.filter((a) => !a.ack).sort((a, b) => Number(b.kind === 'redflag') - Number(a.kind === 'redflag'));
@@ -87,62 +91,14 @@ export default function Overview() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard
+        <AverageSalesChart
           title="Patient risk"
-          description={`${m.total} patients tracked`}
-          icon={<SectionIcon icon={ShieldAlert} />}
-          actions={
-            <Btn variant="ghost" size="sm" onClick={() => care.goTo('directory', 'High Risk')}>
-              View high risk
-            </Btn>
-          }
-        >
-          <div className="risk-wrap">
-            <div className="donut">
-              <ResponsiveContainer width="100%" height={180}>
-                <PieChart>
-                  <Pie data={riskData} dataKey="value" innerRadius={58} outerRadius={80} paddingAngle={3} stroke="none" isAnimationActive={false}>
-                    {riskData.map((d) => (
-                      <Cell key={d.name} fill={RISK_COLORS[d.name]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v, n) => [`${v} patients`, `${n} risk`]} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="donut-center">
-                <strong>{m.risk.High}</strong>
-                <span>high risk</span>
-              </div>
-            </div>
-            <ul className="risk-rows">
-              {riskData.map((d) => {
-                const delta = HISTORY.riskWeekly[d.name];
-                const good = d.name === 'Low' ? delta > 0 : delta < 0;
-                const pct = Math.round((d.value / Math.max(m.total, 1)) * 100);
-                return (
-                  <li key={d.name}>
-                    <div className="risk-row-top">
-                      <span className="risk-row-name">
-                        <i style={{ background: RISK_COLORS[d.name] }} />
-                        {d.name}
-                      </span>
-                      <span className="risk-row-num">
-                        <b>{d.value}</b> <small>{pct}%</small>
-                      </span>
-                      <ToneBadge tone={good ? 'success' : 'error'} dot={false}>
-                        {delta > 0 ? '+' : ''}
-                        {delta} this week
-                      </ToneBadge>
-                    </div>
-                    <div className="risk-row-bar">
-                      <i style={{ width: `${pct}%`, background: RISK_COLORS[d.name] }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </SectionCard>
+          valueLabel="Patients in this group"
+          data={riskBoxes}
+          defaultIndex={0}
+          formatValue={(v) => `${v} patient${v === 1 ? '' : 's'}`}
+          onMoreClick={() => care.goTo('directory', 'High Risk')}
+        />
 
         <SectionCard
           title="AI insights & red flags"

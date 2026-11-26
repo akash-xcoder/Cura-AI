@@ -1,0 +1,365 @@
+/* Lab tracker. Every class is prefixed with lab-.
+   (.lab-box and .lab-done belong to the patient drawer and are not used here.) */
+
+/* ---- Three-step strip ---- */
+.lab-flow-card {
+  padding: 12px;
+  container-type: inline-size;
+  container-name: lab-flow;
+}
+.lab-flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+}
+.lab-flow-item {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+.lab-flow-arrow {
+  flex: none;
+  width: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+.lab-step {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.lab-step:hover {
+  background: var(--brand-soft);
+}
+.lab-step:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.lab-step.lab-step-on {
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1px var(--lav-ring);
+}
+.lab-step-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lab-step-on .lab-step-num {
+  background: var(--brand);
+  box-shadow: none;
+  color: #fff;
+}
+.lab-step-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lab-step-label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.lab-step-hint {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.lab-step-hint.lab-step-alert {
+  color: var(--red);
+  font-weight: 500;
+}
+.lab-step-count {
+  flex: none;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small screens: the steps stack and the arrows point down */
+@container lab-flow (max-width: 720px) {
+  .lab-flow {
+    flex-direction: column;
+  }
+  .lab-flow-item {
+    flex: none;
+    flex-direction: column;
+  }
+  .lab-flow-arrow {
+    width: auto;
+    height: 26px;
+  }
+  .lab-flow-arrow svg {
+    transform: rotate(90deg);
+  }
+}
+
+/* ---- Toolbar ---- */
+.lab-shown {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---- List ---- */
+.lab-list-wrap {
+  border-top: 1px solid var(--hair);
+  container-type: inline-size;
+  container-name: lab-list;
+}
+.lab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Narrow (default): everything stacks under the test name */
+.lab-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'main'
+    'meta'
+    'actions';
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.lab-row:first-child {
+  border-top: 0;
+}
+.lab-row:hover {
+  background: var(--brand-soft);
+}
+
+.lab-main {
+  grid-area: main;
+  min-width: 0;
+}
+.lab-test {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.lab-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 5px;
+  min-width: 0;
+}
+.lab-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+.lab-who > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab-who:hover {
+  color: var(--brand);
+}
+.lab-who:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.lab-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.lab-doc svg {
+  flex: none;
+}
+
+.lab-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+.lab-stage {
+  display: flex;
+  min-width: 0;
+}
+.lab-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.lab-late {
+  color: var(--red);
+  font-weight: 500;
+}
+.lab-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.lab-file {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.lab-file svg {
+  flex: none;
+  margin-top: 2.5px;
+  color: var(--ink-3);
+}
+.lab-wa {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  min-width: 0;
+}
+.lab-wa-label {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.lab-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Medium: actions move up beside the test name */
+@container lab-list (min-width: 620px) {
+  .lab-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main actions'
+      'meta meta';
+  }
+  .lab-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Wide: one line per investigation, in columns */
+@container lab-list (min-width: 980px) {
+  .lab-row {
+    grid-template-columns: minmax(190px, 1.25fr) 138px 132px minmax(150px, 1fr) 252px;
+    grid-template-areas: 'main stage due info actions';
+    padding: 12px 20px;
+  }
+  .lab-meta {
+    display: contents;
+  }
+  .lab-stage {
+    grid-area: stage;
+  }
+  .lab-due {
+    grid-area: due;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .lab-info {
+    grid-area: info;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+}
+
+/* ---- Note under the list ---- */
+.lab-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+.lab-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-step,
+  .lab-row {
+    transition: none;
+  }
+}

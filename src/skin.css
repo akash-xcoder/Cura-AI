@@ -2144,3 +2144,73 @@ button[role='combobox'] > span:first-child {
     inset: -8px -6px;
   }
 }
+
+/* ===== QA fixes ===== */
+/* Entrance animation: with fill-mode "both" every direct child of .page kept
+   an identity transform after it finished, which made it the containing block
+   for position: fixed children. The doctor calendar's edit/book popover and its
+   backdrop were therefore offset by the card's position (off-screen on
+   desktop). Only the delay needs filling. */
+.page > * {
+  animation-fill-mode: backwards;
+}
+
+/* Banners: Tailwind's reset makes svg a block, which put the icon on a line
+   of its own above the text */
+.banner svg {
+  display: inline-block;
+}
+
+/* Patient phone header: the global heading colour made the name dark on purple */
+.pv-head h2 {
+  color: #fff;
+}
+
+/* AI call modal header: keep the status on one line next to the patient */
+.call-head > div {
+  min-width: 0;
+}
+.call-status {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 641-760px: the two-row header is about 105px tall but stayed sticky while the
+   page strip is pinned at 56px, so the strip slid underneath it. Let the header
+   scroll away and pin the strip to the top, as it already does on phones. */
+@media (max-width: 760px) {
+  .topbar {
+    position: static;
+  }
+  .sidebar {
+    top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Notification panel: was anchored to the bell and ran off the left edge */
+  .topbar {
+    position: relative;
+  }
+  .bell-wrap {
+    position: static;
+  }
+  .bell-panel {
+    top: 52px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  /* Follow-up rows: the patient gets a full line, tags and actions wrap below */
+  .queue li > .queue-who:first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* ===== QA fixes ===== */
+/* Follow-up rows: when the action buttons wrap to a second line, keep them on
+   the right instead of stranded under the avatar */
+.queue li > .row-actions {
+  margin-left: auto;
+}

@@ -1,0 +1,248 @@
+/* Doctor KPIs page. Every class here is prefixed kpi2- */
+
+/* One card per doctor: three across when there is room, one on a phone.
+   The max() keeps it to three columns however wide the page gets. */
+.kpi2-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(280px, calc((100% - 32px) / 3))), 1fr));
+  gap: 16px;
+}
+
+.kpi2-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+}
+@media (min-width: 640px) {
+  .kpi2-card {
+    padding: 20px;
+  }
+}
+
+.kpi2-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.kpi2-who {
+  min-width: 0;
+}
+.kpi2-who h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.kpi2-who small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* Percentages: label and value on one line, a thin bar, then the count */
+.kpi2-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kpi2-meter-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.kpi2-meter-top b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kpi2-meter small {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.kpi2-bar {
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.kpi2-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--brand);
+}
+.kpi2-bar-red i {
+  background: var(--red);
+}
+.kpi2-bar-green i {
+  background: var(--green);
+}
+.kpi2-bar-brand i {
+  background: var(--brand);
+}
+
+/* Shown in place of a percentage when there is nothing to divide by */
+.kpi2-meter-top b.kpi2-none,
+.kpi2-table b.kpi2-none {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* Labelled figures, two to a row */
+.kpi2-figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+.kpi2-fig {
+  min-width: 0;
+}
+.kpi2-fig dt {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.kpi2-fig dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.kpi2-fig dd small {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Buttons sit on the bottom edge so they line up across cards */
+.kpi2-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.kpi2-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* Chart and weekly table side by side on wide screens */
+.kpi2-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 1024px) {
+  .kpi2-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kpi2-section {
+  min-width: 0;
+}
+.kpi2-chart {
+  min-width: 0;
+}
+
+.kpi2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.kpi2-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kpi2-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.kpi2-swatch-red {
+  background: var(--red);
+}
+.kpi2-swatch-green {
+  background: var(--green);
+}
+
+/* Weekly table: read-only rows, and a first column that can shrink on a phone */
+.ptable.kpi2-table th,
+.ptable.kpi2-table td {
+  white-space: nowrap;
+}
+.ptable.kpi2-table td:first-child {
+  min-width: 150px;
+}
+.ptable.kpi2-table tr:hover td {
+  cursor: default;
+}
+.kpi2-sub {
+  display: block;
+}
+.ptable.kpi2-table tfoot td {
+  border-bottom: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ptable.kpi2-table tfoot tr:hover td {
+  background: var(--surface-2);
+}
+
+/* Closing sentence */
+.kpi2-closing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.kpi2-closing svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--brand);
+}
+.kpi2-closing span {
+  min-width: 0;
+}
+.kpi2-closing b {
+  color: var(--ink);
+  font-weight: 600;
+}

@@ -63,7 +63,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'neutral', descripti
       className={cn(cardSurface, 'block w-full px-4 py-3.5 text-left sm:px-5 sm:py-4', onClick && 'kit-card-link', className)}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 text-[12.5px] font-medium leading-4 text-text-sub-600 sm:truncate">{label}</div>
+        <div className="min-w-0 text-[12.5px] font-medium leading-4 text-text-sub-600">{label}</div>
         {Icon && <Icon aria-hidden="true" size={16} className="shrink-0 text-primary-base" />}
       </div>
       <div className="mt-2 text-[26px] font-semibold leading-8 tracking-[-0.02em] text-text-strong-950 tabular-nums">{value}</div>
@@ -74,7 +74,7 @@ export function StatCard({ label, value, icon: Icon, tone = 'neutral', descripti
               {delta}
             </span>
           )}
-          {description && <span className="min-w-0 sm:truncate">{description}</span>}
+          {description && <span className="min-w-0">{description}</span>}
         </div>
       )}
     </Tag>

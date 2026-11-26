@@ -1440,7 +1440,8 @@ textarea:focus {
   gap: 4px;
   align-items: flex-start;
 }
-.extract span {
+/* Label only: a bare ".extract span" also recoloured the status pill and its dot */
+.extract > div > span:first-child {
   font-size: 0.74rem;
   color: var(--ink-3);
   font-weight: 600;
