@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PhoneCall, PhoneOff, Bot, User, Siren, Sparkles } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import { Modal, Avatar, CallPill, Btn } from '../components/ui';
+import { Modal, Avatar, CallPill, Btn, Select } from '../components/ui';
 import { buildCall, defaultScenario } from '../lib/callScript';
 import { fullName, DROP_OFF_REASONS, fmtLongDate } from '../lib/utils';
 
@@ -71,11 +71,11 @@ export default function CallSimulator({ id, onClose }) {
         <div className="sim-box">
           <label className="field">
             <span>Patient response to simulate</span>
-            <select value={scenario} onChange={(e) => setScenario(e.target.value)}>
+            <Select value={scenario} onChange={(e) => setScenario(e.target.value)}>
               {DROP_OFF_REASONS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <p className="small muted">The AI agent reminds the patient, asks why they dropped off and screens for warning symptoms. Choose “Symptoms Worsened” to see a red-flag escalation.</p>
           <Btn variant="primary" block onClick={() => setPhase('live')}>

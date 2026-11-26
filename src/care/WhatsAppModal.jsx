@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Send, Check, CalendarClock, Upload, Clock } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import { Modal, Avatar, Btn } from '../components/ui';
+import { Modal, Avatar, Btn, Select } from '../components/ui';
 import { whatsappMessage, LANGUAGES } from '../lib/callScript';
 import { fullName, addDays, todayISO, fmtHour, fmtDate, TIME_SLOTS } from '../lib/utils';
 
@@ -118,13 +118,13 @@ export default function WhatsAppModal({ id, onClose }) {
               </label>
               <label>
                 Time slot
-                <select value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
+                <Select value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
                   {TIME_SLOTS.map((s) => (
                     <option key={s} value={s}>
                       {fmtHour(s)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div className="resched-actions">
                 <Btn variant="ghost" onClick={() => setMode(null)}>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Siren, FlaskConical, Clock3, ChevronRight } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
-import { Avatar, Empty } from '../components/ui';
+import { Avatar, Empty, Select } from '../components/ui';
 import { fullName, daysOverdue, todayISO, fmtLongDate } from '../lib/utils';
 import WeekCalendar from './WeekCalendar';
 import QuickBrief from './QuickBrief';
@@ -30,11 +30,11 @@ export default function DoctorDashboard() {
         </div>
         <label className="doc-select">
           <span className="muted small">Signed in as</span>
-          <select value={doctor} onChange={(e) => setDoctor(e.target.value)}>
+          <Select value={doctor} onChange={(e) => setDoctor(e.target.value)}>
             {DOCTORS.map((d) => (
               <option key={d.name}>{d.name}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </header>
 

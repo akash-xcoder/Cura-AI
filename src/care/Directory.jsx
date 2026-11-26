@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, MessageCircle, PhoneCall, Eye, UserPlus, Download, ArrowUp, ArrowDown, ChevronsUpDown, Check, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
-import { Avatar, RiskBadge, GapTag, WhatsAppPill, CallPill, StatusPill, Empty, Btn } from '../components/ui';
+import { Avatar, RiskBadge, GapTag, WhatsAppPill, CallPill, StatusPill, Empty, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
 import { riskScore } from '../lib/risk';
 import { fullName, daysOverdue, fmtDate, todayISO } from '../lib/utils';
@@ -135,12 +135,12 @@ export default function Directory() {
               <Search size={16} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, condition, doctor, city" aria-label="Search patients" />
             </label>
-            <select className="toolbar-select" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor">
+            <Select className="w-[190px]" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor">
               <option value="">All doctors</option>
               {DOCTORS.map((d) => (
                 <option key={d.name}>{d.name}</option>
               ))}
-            </select>
+            </Select>
             <span className="toolbar-gap" />
             <Btn variant="ghost" disabled={rows.length === 0} onClick={() => downloadCsv(rows)}>
               <Download size={15} /> Export CSV

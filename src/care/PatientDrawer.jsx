@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
-import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn } from '../components/ui';
+import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
 import { riskScore } from '../lib/risk';
 import { fullName, fmtDate, fmtLongDate, daysOverdue } from '../lib/utils';
@@ -89,7 +89,7 @@ export default function PatientDrawer({ id, onClose }) {
       <div className="edit-row">
         <label className="field">
           <span>Clinical risk level</span>
-          <select
+          <Select
             value={p.risk}
             onChange={(e) => {
               dispatch({ type: 'UPDATE_PATIENT', id: p.id, patch: { risk: e.target.value } });
@@ -99,11 +99,11 @@ export default function PatientDrawer({ id, onClose }) {
             {['High', 'Moderate', 'Low'].map((r) => (
               <option key={r}>{r}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="field">
           <span>Assigned doctor</span>
-          <select
+          <Select
             value={p.doctor}
             onChange={(e) => {
               dispatch({ type: 'UPDATE_PATIENT', id: p.id, patch: { doctor: e.target.value } });
@@ -113,7 +113,7 @@ export default function PatientDrawer({ id, onClose }) {
             {DOCTORS.map((doc) => (
               <option key={doc.name}>{doc.name}</option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 

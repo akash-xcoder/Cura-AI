@@ -1,4 +1,4 @@
-import { Btn } from '../components/ui';
+import { Btn, Select } from '../components/ui';
 import { useRef, useState } from 'react';
 import { CalendarCheck, CalendarClock, FlaskConical, AlertCircle, Upload, Check, MessageCircle, Bot, FileText } from 'lucide-react';
 import { useApp } from '../store/AppContext';
@@ -50,7 +50,7 @@ export default function PatientView() {
       <div className="patient-picker">
         <label>
           <span className="small muted">Viewing as patient</span>
-          <select
+          <Select
             value={p.id}
             onChange={(e) => {
               setPid(e.target.value);
@@ -63,7 +63,7 @@ export default function PatientView() {
                 {fullName(x)}, {x.condition}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <p className="small muted">Actions here update the care team and doctor dashboards instantly. Switch roles at the top to see them.</p>
       </div>

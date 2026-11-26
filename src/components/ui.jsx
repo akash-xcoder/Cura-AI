@@ -1,23 +1,24 @@
 import { forwardRef } from 'react';
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
-import * as Badge from '@/components/align/badge';
 import * as AButton from '@/components/align/button';
 import * as AModal from '@/components/align/modal';
 import * as ADrawer from '@/components/align/drawer';
 import { cn } from '@/utils/cn';
+import { ToneBadge } from './kit';
 import { useApp } from '../store/AppContext';
 import { initials } from '../lib/utils';
 
+export { Select } from './kit';
+
 /* ---- AlignUI-backed primitives ---- */
-// Legacy tone -> AlignUI badge color
-const COLOR = { red: 'red', amber: 'orange', blue: 'blue', green: 'green', slate: 'gray', purple: 'purple' };
-// A small tinted status badge. `dot` adds a leading status dot.
-export function Pill({ tone = 'slate', dot, children }) {
+// App tone -> design-kit tone
+const TONE = { red: 'error', amber: 'warning', blue: 'information', green: 'success', slate: 'neutral', purple: 'brand' };
+// Status pill ("● Label"). Pass dot={false} for counts and other non-status chips.
+export function Pill({ tone = 'slate', dot = true, children }) {
   return (
-    <Badge.Root variant="lighter" color={COLOR[tone] || 'gray'} size="small" className="stripe-badge whitespace-nowrap">
-      {dot && <i className="pill-dot" />}
+    <ToneBadge tone={TONE[tone] || 'neutral'} dot={dot}>
       {children}
-    </Badge.Root>
+    </ToneBadge>
   );
 }
 

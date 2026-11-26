@@ -1,4 +1,4 @@
-import { Btn } from '../components/ui';
+import { Btn, Select } from '../components/ui';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
@@ -207,21 +207,21 @@ function EditPopover({ edit, patient, onClose, onSave }) {
         </label>
         <label className="field">
           <span>Time</span>
-          <select value={start} onChange={(e) => setStart(Number(e.target.value))}>
+          <Select value={start} onChange={(e) => setStart(Number(e.target.value))}>
             {slots.map((s) => (
               <option key={s} value={s}>
                 {fmtHour(s)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="field">
           <span>Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select value={status} onChange={(e) => setStatus(e.target.value)}>
             {STATUSES.map((s) => (
               <option key={s}>{s}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className="pop-actions">
           <Btn variant="ghost" size="sm" onClick={onClose}>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Plus, Trash2, Bot, Smartphone, PenLine } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
-import { Btn, Empty, Pill } from '../components/ui';
+import { Btn, Empty, Pill, Select } from '../components/ui';
 import { fullName, todayISO, daysBetween, fmtDate } from '../lib/utils';
 
 const SOURCE = {
@@ -56,14 +56,14 @@ export default function Tasks() {
         </label>
         <label className="field">
           <span>Patient (optional)</span>
-          <select value={patientId} onChange={(e) => setPatientId(e.target.value)}>
+          <Select value={patientId} onChange={(e) => setPatientId(e.target.value)}>
             <option value="">No patient</option>
             {state.patients.map((p) => (
               <option key={p.id} value={p.id}>
                 {fullName(p)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="field">
           <span>Due</span>

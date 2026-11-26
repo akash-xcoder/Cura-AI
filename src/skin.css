@@ -1641,3 +1641,292 @@ textarea:focus,
     grid-row: 2;
   }
 }
+
+/* ===== Design kit (shared with the attendance app) ===== */
+.kit-card {
+  box-shadow: var(--shadow);
+}
+.kit-card-link {
+  cursor: pointer;
+  border: 0;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+.kit-card-link:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-hover);
+}
+.kit-icon {
+  background: var(--brand-soft);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--lav-ring);
+}
+.kit-tone-brand {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.kit-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Older cards get the same header row as SectionCard */
+.card {
+  padding: 0;
+}
+.card:not(:has(> .card-head)):not(.table-card):not(.cal-card):not(.task-add) {
+  padding: 20px;
+}
+.card > .card-head {
+  min-height: 64px;
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--hair);
+}
+.card > .card-head h2 {
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.card:has(> .card-head):not(.table-card) {
+  padding-bottom: 20px;
+}
+.card:not(.table-card) > .card-head ~ * {
+  margin-left: 20px;
+  margin-right: 20px;
+}
+.card:not(.table-card) > .card-head + * {
+  margin-top: 20px;
+}
+.card.remind {
+  border-top: 0;
+  padding-bottom: 8px;
+}
+.card.remind > .card-head ~ * {
+  margin-left: 8px;
+  margin-right: 8px;
+}
+.card.remind > .card-head + * {
+  margin-top: 8px;
+}
+.card-head-pad {
+  padding: 14px 16px;
+}
+.page-head h1 {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+/* Patient risk rows */
+.risk-wrap {
+  grid-template-columns: 190px 1fr;
+  gap: 24px;
+}
+.donut-center strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+.risk-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.risk-row-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.risk-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.risk-row-name i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.risk-row-num b {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.risk-row-num small {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+.risk-row-bar {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.risk-row-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+
+/* AI insights rows */
+.insights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 328px;
+  overflow-y: auto;
+}
+.insights li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.insights li:first-child {
+  border-top: 0;
+}
+.insights li:hover {
+  background: var(--brand-soft);
+}
+.insight-tile {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.insights li.flag .insight-tile {
+  background: var(--red-soft);
+  color: var(--red);
+  box-shadow: none;
+}
+.insight-body {
+  flex: 1;
+  min-width: 0;
+}
+.insight-body p {
+  color: var(--ink);
+  font-size: 0.8438rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.insight-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.insight-meta small {
+  color: var(--ink-3);
+  font-size: 0.75rem;
+}
+.insight-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Follow-up rows */
+.queue.queue-pad li {
+  padding: 12px 16px;
+  border-top-color: var(--hair);
+  transition: background-color 0.15s ease;
+}
+.queue.queue-pad li:hover {
+  background: var(--brand-soft);
+}
+.overdue-days.calm {
+  color: var(--ink-2);
+}
+
+/* Inputs match the AlignUI select (32px, 10px radius, hairline ring) */
+input:not([type='checkbox']):not([type='radio']):not([type='file']),
+textarea {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--hair), 0 1px 2px 0 rgba(10, 13, 20, 0.03);
+}
+.field input:not([type='checkbox']),
+.resched input,
+.search {
+  height: 32px;
+}
+.search {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--hair), 0 1px 2px 0 rgba(10, 13, 20, 0.03);
+}
+.search input,
+.cmd-input input {
+  box-shadow: none !important;
+  height: auto;
+}
+input:focus,
+textarea:focus,
+.search:focus-within {
+  box-shadow: var(--focus);
+}
+
+@media (max-width: 1280px) {
+  .risk-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Thin custom scrollbars (page and inner scroll areas) ===== */
+@supports selector(::-webkit-scrollbar) {
+  html,
+  html * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(60, 66, 87, 0.22);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #a497fc;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .tabs::-webkit-scrollbar,
+  .filter-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Choice buttons stay on one line */
+.choice {
+  flex-wrap: nowrap;
+}
+.choice-btn {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
