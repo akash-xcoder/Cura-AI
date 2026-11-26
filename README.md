@@ -4,7 +4,7 @@ AI-assisted patient follow-up and care continuity platform for clinics and hospi
 
 ## Roles
 
-Switch roles from the top bar.
+Switch roles from the top bar. 
 
 **Care Team** is the operational hub: KPIs, patient risk breakdown, the AI insights and red-flag feed, call continuity analytics, the patient directory with care-gap filters, new patient registration, and the outreach simulator for WhatsApp reminders and live AI voice calls.
 

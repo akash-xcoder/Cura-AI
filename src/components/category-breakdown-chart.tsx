@@ -526,7 +526,7 @@ function CategoryStrip({ categories, width, labels: labelsMode, meterHeight, mon
           ))}
 
         {tipCategory && (
-          <div ref={tipRef} aria-hidden data-slot="category-breakdown-chart-tooltip" className="mc-cb-tooltip" style={{ left: tipLeft, top: tipTop, opacity: inspected !== null ? 1 : 0 }}>
+          <div ref={tipRef} aria-hidden data-slot="category-breakdown-chart-tooltip" className={cn("mc-cb-tooltip", inspected === null && "mc-cb-off")} style={{ left: tipLeft, top: tipTop }}>
             <ChartTooltipLines label={tipCategory.label} value={money(tipCategory.value)} valueRef={tipValueRef} />
             <span className="mc-typo-label-02-regular mc-hug-w mc-cb-tip-share">{shareOf(tipCategory.value)}</span>
           </div>
