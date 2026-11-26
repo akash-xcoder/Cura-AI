@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, PhoneCall, ListChecks, History, Settings as SettingsIcon } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, PhoneCall, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, Bell, FileBarChart } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
@@ -8,6 +8,12 @@ import Outreach from './Outreach';
 import Tasks from './Tasks';
 import Activity from './Activity';
 import Settings from './Settings';
+import Reception from './pages/Reception';
+import Appointments from './pages/Appointments';
+import FollowUpCalendar from './pages/FollowUpCalendar';
+import Reports from './pages/Reports';
+import SeverePatients from './pages/SeverePatients';
+import Notifications from './pages/Notifications';
 import PatientDrawer from './PatientDrawer';
 import WhatsAppModal from './WhatsAppModal';
 import CallSimulator from './CallSimulator';
@@ -18,11 +24,17 @@ export const useCare = () => useContext(CareCtx);
 
 export const CARE_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Care team' },
+  { id: 'reception', label: 'Reception', icon: ConciergeBell, page: Reception },
   { id: 'directory', label: 'Patients & care gaps', icon: Users },
+  { id: 'calendar', label: 'Follow-up calendar', icon: CalendarDays, page: FollowUpCalendar },
+  { id: 'appointments', label: 'Appointments', icon: CalendarCheck, page: Appointments },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
   { id: 'outreach', label: 'Outreach simulator', icon: PhoneCall },
+  { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
   { id: 'analytics', label: 'Call analytics', icon: LineChart, group: 'Insights' },
+  { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },
   { id: 'activity', label: 'Activity log', icon: History },
+  { id: 'notifications', label: 'Notifications', icon: Bell, page: Notifications },
   { id: 'register', label: 'Register patient', icon: UserPlus, group: 'Manage' },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
@@ -55,7 +67,11 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
     setDirFilter,
   };
 
-  const counts = { directory: overdue, tasks: openTasks };
+  const redFlags = state.patients.filter((p) => p.call?.redFlag && !p.reviewed).length;
+  const unread = state.alerts.filter((a) => !a.ack).length;
+  const counts = { directory: overdue, tasks: openTasks, severe: redFlags, notifications: unread };
+  // Pages added later register themselves on the tab entry
+  const ExtraPage = CARE_TABS.find((t) => t.id === tab)?.page;
 
   return (
     <CareCtx.Provider value={api}>
@@ -67,7 +83,7 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
               <button className={`side-link ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
                 <t.icon size={17} />
                 <span>{t.label}</span>
-                {counts[t.id] > 0 && <b className={`side-count ${t.id === 'tasks' ? 'neutral' : ''}`}>{counts[t.id]}</b>}
+                {counts[t.id] > 0 && <b className={`side-count ${t.id === 'tasks' || t.id === 'notifications' ? 'neutral' : ''}`}>{counts[t.id]}</b>}
               </button>
             </div>
           ))}
@@ -88,6 +104,7 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
           {tab === 'register' && <Registration onDone={() => setTab('directory')} />}
           {tab === 'outreach' && <Outreach />}
           {tab === 'settings' && <Settings />}
+          {ExtraPage && <ExtraPage />}
         </section>
       </div>
 

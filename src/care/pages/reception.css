@@ -1,0 +1,128 @@
+/* Reception desk. Every class here is prefixed rcp-. */
+
+/* The board switches to three columns on the width it actually gets, not the
+   viewport, so it still stacks when the sidebar leaves it little room. */
+.rcp-board-wrap {
+  container-type: inline-size;
+  min-width: 0;
+}
+.rcp-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@container (min-width: 860px) {
+  .rcp-board {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.rcp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rcp-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.rcp-row:first-child {
+  border-top: 0;
+}
+.rcp-row:hover {
+  background: var(--brand-soft);
+}
+
+.rcp-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.rcp-time {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Patient button: fill the row and let long names wrap instead of overflowing */
+.rcp-who {
+  flex: none;
+  width: 100%;
+  cursor: pointer;
+}
+.rcp-who > span:last-child {
+  min-width: 0;
+}
+.rcp-who b,
+.rcp-who small {
+  overflow-wrap: anywhere;
+}
+
+.rcp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.rcp-meta > span,
+.rcp-tmr-doctor {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.rcp-meta svg,
+.rcp-tmr-doctor svg {
+  flex: none;
+}
+.rcp-arrived {
+  color: var(--amber-ink);
+  font-weight: 500;
+}
+
+.rcp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Tomorrow list (uses the shared .queue rows) */
+.rcp-tmr-time {
+  flex: none;
+  min-width: 70px;
+}
+.rcp-tmr-doctor {
+  flex: 0 1 190px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.rcp-tmr-status {
+  display: inline-flex;
+  flex: none;
+  min-width: 96px;
+}
+
+@media (max-width: 640px) {
+  .rcp-row {
+    padding: 12px 14px;
+  }
+  .rcp-tmr-doctor {
+    flex-basis: auto;
+  }
+  .rcp-tmr-status {
+    min-width: 0;
+  }
+}

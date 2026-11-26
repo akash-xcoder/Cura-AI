@@ -18,6 +18,10 @@ import {
   CornerDownLeft,
   Check,
   Keyboard,
+  ConciergeBell,
+  CalendarCheck,
+  CalendarDays,
+  FileBarChart,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn } from './ui';
@@ -29,6 +33,12 @@ export const DESTINATIONS = [
   { id: 'analytics', label: 'Call analytics', hint: 'Care team', icon: LineChart, go: { role: 'care', tab: 'analytics' } },
   { id: 'directory', label: 'Patients & care gaps', hint: 'Care team', icon: Users, go: { role: 'care', tab: 'directory' } },
   { id: 'tasks', label: 'Tasks', hint: 'Care team', icon: ListChecks, go: { role: 'care', tab: 'tasks' } },
+  { id: 'reception', label: 'Reception desk', hint: 'Care team', icon: ConciergeBell, go: { role: 'care', tab: 'reception' } },
+  { id: 'appointments', label: 'Appointments', hint: 'Care team', icon: CalendarCheck, go: { role: 'care', tab: 'appointments' } },
+  { id: 'calendar', label: 'Follow-up calendar', hint: 'Care team', icon: CalendarDays, go: { role: 'care', tab: 'calendar' } },
+  { id: 'severe', label: 'Red flags & severe patients', hint: 'Clinical', icon: Siren, go: { role: 'care', tab: 'severe' } },
+  { id: 'reports', label: 'Reports', hint: 'Insights', icon: FileBarChart, go: { role: 'care', tab: 'reports' } },
+  { id: 'notifications', label: 'Notifications', hint: 'Insights', icon: Bell, go: { role: 'care', tab: 'notifications' } },
   { id: 'outreach', label: 'Outreach simulator', hint: 'Care team', icon: PhoneCall, go: { role: 'care', tab: 'outreach' } },
   { id: 'register', label: 'Register a new patient', hint: 'Care team', icon: UserPlus, go: { role: 'care', tab: 'register' } },
   { id: 'activity', label: 'Activity log', hint: 'Care team', icon: History, go: { role: 'care', tab: 'activity' } },

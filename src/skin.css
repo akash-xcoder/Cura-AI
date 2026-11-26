@@ -1993,3 +1993,30 @@ textarea:focus,
 .pv-head {
   background: var(--brand);
 }
+
+/* Task form keeps its own padding */
+.card.task-add {
+  padding: 16px 20px;
+}
+.kit-icon-red {
+  background: var(--red-soft);
+  color: var(--red);
+  box-shadow: inset 0 0 0 1px rgba(223, 27, 65, 0.18);
+}
+
+/* Select trigger: one line, long values end with an ellipsis */
+button[role='combobox'] {
+  min-width: 0;
+  max-width: 100%;
+}
+button[role='combobox'] > span:first-child {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.field button[role='combobox'] {
+  width: 100%;
+}

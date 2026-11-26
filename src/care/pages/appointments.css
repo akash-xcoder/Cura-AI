@@ -1,0 +1,90 @@
+/* Appointments page. Every class here is prefixed apt- */
+
+/* Six columns need less room than the patient directory table */
+.ptable.apt-table {
+  min-width: 860px;
+}
+.ptable.apt-table td:first-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+.ptable.apt-table td:nth-child(2) {
+  min-width: 200px;
+}
+.ptable.apt-table td:nth-child(3),
+.ptable.apt-table td:nth-child(5) {
+  white-space: nowrap;
+}
+.ptable.apt-table td:nth-child(4) {
+  min-width: 140px;
+}
+.ptable.apt-table th.apt-th-actions {
+  text-align: right;
+}
+.ptable.apt-table .row-actions {
+  min-height: 28px;
+}
+.ptable.apt-table small.apt-warn {
+  color: var(--amber-ink);
+}
+
+/* Row actions: tinted so the outcome buttons are easy to tell apart */
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-confirm:not(:disabled) {
+  color: var(--brand);
+}
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-confirm:hover:not(:disabled) {
+  background: var(--lav-strong);
+  color: var(--brand-hover);
+}
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-done:not(:disabled) {
+  color: var(--green);
+}
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-done:hover:not(:disabled) {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-missed:not(:disabled) {
+  color: var(--red);
+}
+.ptable.apt-table tbody tr .icon-btn.apt-act.apt-act-missed:hover:not(:disabled) {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+/* Empty state sits between the toolbar and the footer */
+.apt-empty {
+  border-top: 1px solid var(--hair);
+}
+
+/* Booking form */
+.apt-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.apt-form .apt-wide {
+  grid-column: 1 / -1;
+}
+.apt-form input {
+  width: 100%;
+  min-width: 0;
+}
+.apt-hint {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.apt-clash {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 480px) {
+  .apt-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
