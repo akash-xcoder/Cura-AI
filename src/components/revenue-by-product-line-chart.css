@@ -1,0 +1,263 @@
+/*
+ * Styles of the Revenue by Product Line chart, ported from the mebius charts kit (Tailwind v4) to this app
+ * (Tailwind v3). The shared `.mebius-chart` tokens, text styles and button come from average-sales-chart.css; this file
+ * adds only what this chart needs, every class prefixed `mc-rbl-` and scoped to `.mebius-chart`.
+ *
+ * A series' colour is the `--mc-rbl-c` variable, set inline on its bar column (any CSS colour, var(--red) by default).
+ * The kit's 400–500–600 ("solid") and 50–100–200 ("soft") steps of a hue are mixed from it here: lighter steps toward
+ * the card's surface, darker ones toward black.
+ */
+
+@import './average-sales-chart.css';
+
+/* ---- tokens ------------------------------------------------------------------------------------------------ */
+
+.mebius-chart {
+  /* kit Border/Soft (grid lines, dividers) and Border/Sub (the axes) → the app's line colours */
+  --mc-rbl-line: var(--line, #ebebeb);
+  --mc-rbl-axis: var(--line-2, #d1d1d1);
+}
+
+/* ---- header and legend --------------------------------------------------------------------------------------- */
+
+.mebius-chart .mc-rbl-header {
+  border-bottom: 1px solid var(--mc-rbl-line);
+}
+
+.mebius-chart .mc-rbl-legend-item {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 6px;
+  outline: none;
+  box-shadow: none;
+}
+.mebius-chart .mc-rbl-legend-item:focus-visible {
+  box-shadow: 0 0 0 2px var(--mc-ring);
+}
+.mebius-chart .mc-rbl-legend-inner {
+  transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-legend-inner[data-off] {
+  opacity: 0.4;
+}
+
+/* ChartLegendDot (12px): the fill and the ring are --mc-rbl-dot */
+.mebius-chart .mc-rbl-dot {
+  background-color: var(--mc-rbl-dot, var(--mc-accent));
+  box-shadow:
+    0 6.171px 11.106px -3.085px rgb(38 45 58 / 0.2),
+    0 0 0 0.857px var(--mc-rbl-dot, var(--mc-accent)),
+    inset 0 -3.085px 5.554px -3.085px rgb(0 0 0 / 0.05);
+}
+
+/* ChartSwatch, 4 × 20 in the tooltip */
+.mebius-chart .mc-rbl-swatch {
+  width: 4px;
+  height: 20px;
+  border-radius: 2px;
+  background-color: var(--mc-rbl-swatch, var(--mc-accent));
+  box-shadow:
+    0 2px 4px rgb(9 9 11 / 0.16),
+    0 1px 2px rgb(9 9 11 / 0.08),
+    inset 0 1px 20px rgb(255 255 255 / 0.16);
+}
+
+/* ---- plot ---------------------------------------------------------------------------------------------------- */
+
+.mebius-chart .mc-rbl-ticks {
+  min-width: 28px;
+}
+.mebius-chart .mc-rbl-grid-line {
+  stroke: var(--mc-rbl-line);
+}
+.mebius-chart .mc-rbl-axis-line {
+  stroke: var(--mc-rbl-axis);
+}
+
+.mebius-chart .mc-rbl-column {
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-dim {
+  opacity: 0.4;
+}
+
+/*
+ * A bar: the hue's gradient top to bottom, a 1px ring of its colour, a soft drop shadow, a white inner glow and a white
+ * inside stroke fading out downward (12px top corners, 2px bottom ones).
+ */
+.mebius-chart .mc-rbl-bar {
+  --mc-rbl-top: color-mix(in srgb, var(--mc-rbl-c) 78%, #ffffff);
+  --mc-rbl-mid: var(--mc-rbl-c);
+  --mc-rbl-bottom: color-mix(in srgb, var(--mc-rbl-c) 90%, #000000);
+  --mc-rbl-ring: var(--mc-rbl-c);
+  border-radius: 12px 12px 2px 2px;
+  background-image: linear-gradient(to bottom, var(--mc-rbl-top), var(--mc-rbl-mid), var(--mc-rbl-bottom));
+  /* the first shadow paints on top: the ring, then the drop shadow */
+  box-shadow:
+    0 0 0 1px var(--mc-rbl-ring),
+    0 6.171px 11.1px -3.085px rgb(38 45 58 / 0.2);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-bar[data-tone='soft'] {
+  --mc-rbl-top: color-mix(in srgb, var(--mc-rbl-c) 10%, var(--mc-surface));
+  --mc-rbl-mid: color-mix(in srgb, var(--mc-rbl-c) 30%, var(--mc-surface));
+  --mc-rbl-bottom: color-mix(in srgb, var(--mc-rbl-c) 46%, var(--mc-surface));
+  --mc-rbl-ring: color-mix(in srgb, var(--mc-rbl-c) 46%, var(--mc-surface));
+}
+.mebius-chart .mc-rbl-bar-glow {
+  border-radius: inherit;
+  box-shadow: inset 0 0 27.8px rgb(255 255 255 / 0.46);
+}
+.mebius-chart .mc-rbl-bar-stroke {
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36);
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+}
+
+/* the value over a bar: kit Label/03 Semibold in the hue (solid), Label/03 Medium in the soft tint (a little darker
+   than the kit's 200 step, so it reads on white) */
+.mebius-chart .mc-rbl-value {
+  font-family: var(--mc-font);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--mc-rbl-c);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-value[data-tone='soft'] {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--mc-rbl-c) 62%, var(--mc-surface));
+}
+.mebius-chart .mc-rbl-value.mc-rbl-value-sm {
+  font-size: 12px;
+}
+
+/* the invisible button over each group; keyboard focus rings the group's bars */
+.mebius-chart .mc-rbl-hit {
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+.mebius-chart .mc-rbl-focus {
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px var(--mc-ring);
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-hit:focus-visible .mc-rbl-focus {
+  opacity: 1;
+}
+
+/* the tooltip; a long group label wraps in it */
+.mebius-chart .mc-rbl-tip {
+  border-radius: 12px;
+  background: var(--mc-surface);
+  /* the first shadow paints on top */
+  box-shadow:
+    0 0 0 1px var(--mc-border),
+    0 2px 4px rgb(0 0 0 / 0.06),
+    0 4px 16px rgb(0 0 0 / 0.08);
+}
+.mebius-chart .mc-rbl-tip-title {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+
+/*
+ * The labels under the groups. They all sit in one grid cell, each moved to its group's centre, so the row is as tall
+ * as the tallest label: a label wraps to two lines (a word too long for its width breaks), then ends in an ellipsis;
+ * the full text is in its title. Centred with the `translate` property (not Tailwind v3's transform-based
+ * -translate-x-1/2), so anime.js's translateY on the same element does not undo it.
+ */
+.mebius-chart .mc-rbl-axis {
+  display: grid;
+  min-height: 14px;
+}
+.mebius-chart .mc-rbl-axis-label {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: start;
+  width: 0;
+}
+.mebius-chart .mc-rbl-axis-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  translate: -50% 0;
+  text-align: center;
+  line-height: 1.25;
+  color: var(--mc-fg-soft);
+  transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-axis-text.mc-rbl-axis-text-sm {
+  font-size: 12px;
+}
+.mebius-chart .mc-rbl-axis-text[data-active] {
+  color: var(--mc-fg-loud);
+}
+
+/* ---- footer -------------------------------------------------------------------------------------------------- */
+
+.mebius-chart .mc-rbl-note {
+  min-width: min(100%, 220px);
+}
+.mebius-chart .mc-rbl-note-icon {
+  width: 40px;
+  height: 40px;
+  background-color: var(--mc-accent-soft);
+  color: var(--mc-accent);
+}
+.mebius-chart .mc-rbl-note-icon svg {
+  width: 20px;
+  height: 20px;
+}
+/* Figma: Description/02 on 20px lines, the figure in Description/03 Semibold */
+.mebius-chart .mc-rbl-note-text {
+  line-height: 20px;
+}
+.mebius-chart .mc-rbl-figure {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--mc-accent);
+}
+.mebius-chart .mc-rbl-divider {
+  width: 1px;
+  height: 40px;
+  border-radius: 2px;
+  background-color: var(--mc-rbl-line);
+}
+.mebius-chart .mc-rbl-action {
+  max-width: 100%;
+  width: 188px;
+}
+.mebius-chart .mc-rbl-arrow svg {
+  transition: translate 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-rbl-arrow:hover svg {
+  translate: 1px -1px;
+}
+
+/* ---- reduced motion: the CSS transitions; the anime.js animations are skipped in JS (useReducedMotion) ------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mebius-chart .mc-rbl-legend-inner,
+  .mebius-chart .mc-rbl-column,
+  .mebius-chart .mc-rbl-bar,
+  .mebius-chart .mc-rbl-value,
+  .mebius-chart .mc-rbl-focus,
+  .mebius-chart .mc-rbl-axis-text,
+  .mebius-chart .mc-rbl-arrow svg {
+    transition: none;
+  }
+}
