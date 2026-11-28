@@ -281,29 +281,11 @@
   border-style: solid;
   border-color: var(--pd-green-soft);
 }
-.pd-upload {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: 100%;
-  font-size: 0.85rem;
-}
-.pd-upload span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pd-upload .pd-progress {
-  width: 100%;
-  height: 8px;
-  margin: 0;
-}
 
 /* Lower panels */
 .pd-lower {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); /* messages narrower, medicines wider */
   gap: 14px;
 }
 .pd-panel {
@@ -378,9 +360,11 @@
 }
 .pd-row-title {
   display: flex;
+  flex-wrap: wrap; /* in a narrow panel the date drops under the title instead of cutting it off */
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
+  row-gap: 0;
   min-width: 0;
 }
 .pd-row-title b {
@@ -400,7 +384,7 @@
   line-height: 1.45;
   color: var(--ink-2);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1; /* one-line preview; the full text shows when the row is opened */
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -424,7 +408,7 @@
 
 .pd-med-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .pd-med {
@@ -487,8 +471,11 @@
 }
 .pd-med b {
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   padding: 0 4px;
+  max-width: 100%;
+  overflow-wrap: break-word; /* long names like Hydrochlorothiazide wrap in the narrower cards */
+  hyphens: auto;
 }
 .pd-med small {
   font-size: 0.75rem;
@@ -1278,8 +1265,11 @@
   .pd-med-grid {
     min-height: 0;
     overflow-y: auto;
-    scrollbar-width: thin;
-    padding-right: 2px;
+    scrollbar-width: none; /* still scrolls with wheel/touch, just no visible bar */
+  }
+  .pd-list::-webkit-scrollbar,
+  .pd-med-grid::-webkit-scrollbar {
+    display: none;
   }
   .pd-med-grid {
     align-content: start;
@@ -1320,4 +1310,31 @@
     min-height: 180px;
     margin-inline: -24px; /* run edge to edge across the sidebar */
   }
+}
+
+.pd-med-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--pd-line);
+  border-radius: 18px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+/* four cards per row: slightly smaller pill tile and number so they don't crowd each other */
+.pd-med-ico {
+  width: clamp(40px, 3.4vw, 52px);
+  height: clamp(40px, 3.4vw, 52px);
+  border-radius: 14px;
+}
+.pd-med-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.pd-med-n {
+  top: 8px;
+  right: 10px;
+  font-size: 0.85rem;
 }

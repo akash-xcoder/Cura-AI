@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  HeartPulse, Activity, Pill, Upload, Check, Bot, FileText, PhoneIncoming, CalendarDays, Clock,
+  HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, CalendarDays, Clock,
   Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
 } from 'lucide-react';
 import { RiWhatsappFill } from '@remixicon/react';
 import { Modal, Select } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
+import { patientMeds } from '../lib/medicines';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import './patient.css';
 
@@ -15,9 +16,7 @@ export default function PatientView({ userMenu }) {
   const [pid, setPid] = useState(state.patients[0]?.id);
   const p = state.patients.find((x) => x.id === pid) || state.patients[0];
   const [sheet, setSheet] = useState(false);
-  const [upload, setUpload] = useState(null); // { name, progress }
   const [taken, setTaken] = useState({}); // { [patientId]: { [medName]: true } }
-  const fileRef = useRef(null);
   const vitals = useMemo(() => (p ? makeVitals(p) : null), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return null;
 
@@ -31,7 +30,7 @@ export default function PatientView({ userMenu }) {
   const urgent = p.call?.redFlag && !p.reviewed;
   const lastWa = [...p.whatsapp.log].reverse().find((m) => m.from === 'clinic');
   const doctor = DOCTORS.find((d) => d.name === p.doctor);
-  const meds = medsFor(p.condition);
+  const meds = patientMeds(p); // the doctor's prescription, or the condition's usual list until one is set
   const takenNow = taken[p.id] || {};
   const takenCount = meds.filter((m) => takenNow[m.name]).length;
   const todo = [isOverdue, labPending, next && next.status !== 'Confirmed', meds.length > takenCount].filter(Boolean).length;
@@ -43,23 +42,6 @@ export default function PatientView({ userMenu }) {
   const requestCallback = () => {
     dispatch({ type: 'REQUEST_CALLBACK', id: p.id });
     notify('Call back requested. The care team has been told.');
-  };
-  const onFile = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUpload({ name: file.name, progress: 0 });
-    let prog = 0;
-    const t = setInterval(() => {
-      prog += 20;
-      setUpload({ name: file.name, progress: prog });
-      if (prog >= 100) {
-        clearInterval(t);
-        dispatch({ type: 'UPLOAD_LAB', id: p.id, fileName: file.name });
-        notify('Report uploaded. Your doctor will review it.');
-        setTimeout(() => setUpload(null), 600);
-      }
-    }, 220);
-    e.target.value = '';
   };
   const toggleMed = (name) => setTaken((t) => ({ ...t, [p.id]: { ...t[p.id], [name]: !t[p.id]?.[name] } }));
 
@@ -82,7 +64,6 @@ export default function PatientView({ userMenu }) {
               onChange={(e) => {
                 setPid(e.target.value);
                 setSheet(false);
-                setUpload(null);
               }}
             >
               {state.patients.map((x) => (
@@ -141,30 +122,11 @@ export default function PatientView({ userMenu }) {
               <i className="pd-grow" style={{ width: `${vitals.adherence}%` }} />
             </div>
             <p className="pd-num">
-              <CountUp value={vitals.adherence} />% <small>{Math.round((vitals.adherence / 100) * meds.length * 7)}/{meds.length * 7} doses</small>
+              <CountUp value={vitals.adherence} />% <small>{Math.round((vitals.adherence / 100) * Math.max(meds.length, 1) * 7)}/{Math.max(meds.length, 1) * 7} doses</small>
             </p>
           </article>
 
-          {labPending ? (
-            <article className="pd-card pd-stat pd-widget">
-              {upload ? (
-                <div className="pd-upload">
-                  <FileText size={18} />
-                  <span>{upload.name}</span>
-                  <div className="pd-progress">
-                    <i style={{ width: `${upload.progress}%` }} />
-                  </div>
-                </div>
-              ) : (
-                <button className="pd-widget-btn" onClick={() => fileRef.current?.click()}>
-                  <span className="pd-round"><Upload size={18} /></span>
-                  <b>Upload lab report</b>
-                  <small>{p.pendingLab} {p.dueDate < today ? `was due ${fmtDate(p.dueDate)}` : `due ${fmtDate(p.dueDate)}`}</small>
-                </button>
-              )}
-              <input ref={fileRef} type="file" accept=".pdf,image/*" hidden onChange={onFile} />
-            </article>
-          ) : p.labUploaded ? (
+          {p.labUploaded ? (
             <article className="pd-card pd-stat pd-widget pd-widget-done">
               <span className="pd-round pd-round-green"><Check size={18} /></span>
               <b>Lab report received</b>
@@ -206,17 +168,18 @@ export default function PatientView({ userMenu }) {
             <div className="pd-panel-head">
               <div>
                 <h2>Your medicines</h2>
-                <p>Tap a medicine once you have taken today’s dose.</p>
+                <p>{Array.isArray(p.medicines) ? `Prescribed by ${p.doctor}. ` : ''}Tap a medicine once you have taken today’s dose.</p>
               </div>
               <span className="pd-count">
                 {takenCount}/{meds.length} today
               </span>
             </div>
             <div className="pd-med-grid">
+              {meds.length === 0 && <p className="pd-med-empty">No medicines yet. {p.doctor} will add them after your visit.</p>}
               {meds.map((m, i) => {
                 const on = !!takenNow[m.name];
                 return (
-                  <button key={m.name} className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
+                  <button key={`${m.name}-${i}`} className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
                     <span className="pd-med-top">
                       <span className={`pd-med-ico pd-tint-${i % 6}`}>
                         <Pill size={22} />
@@ -364,23 +327,6 @@ function makeVitals(p) {
   const dia = Math.round(sys.at(-1) * 0.62);
   const adherence = Math.round(p.status === 'Overdue' ? 55 + rnd() * 20 : 78 + rnd() * 20);
   return { hr, sys, dia, adherence };
-}
-
-const MEDS = {
-  'Post-Angioplasty': [['Aspirin', '75 mg, after breakfast'], ['Clopidogrel', '75 mg, after breakfast'], ['Atorvastatin', '40 mg, at night'], ['Metoprolol', '25 mg, twice a day'], ['Pantoprazole', '40 mg, before breakfast']],
-  Hypertension: [['Amlodipine', '5 mg, morning'], ['Telmisartan', '40 mg, morning'], ['Hydrochlorothiazide', '12.5 mg, morning']],
-  'COPD with Hypertension': [['Tiotropium inhaler', '1 puff, morning'], ['Salbutamol inhaler', 'When breathless'], ['Amlodipine', '5 mg, morning']],
-  'Heart Failure (HFrEF)': [['Sacubitril/Valsartan', '50 mg, twice a day'], ['Bisoprolol', '2.5 mg, morning'], ['Furosemide', '40 mg, morning'], ['Spironolactone', '25 mg, morning'], ['Dapagliflozin', '10 mg, morning']],
-  'Atrial Fibrillation': [['Apixaban', '5 mg, twice a day'], ['Metoprolol', '50 mg, twice a day'], ['Atorvastatin', '20 mg, at night']],
-  'Type 2 Diabetes': [['Metformin', '500 mg, after meals'], ['Glimepiride', '1 mg, before breakfast'], ['Atorvastatin', '10 mg, at night']],
-  'Type 2 Diabetes with CKD': [['Insulin glargine', '14 units, at night'], ['Linagliptin', '5 mg, morning'], ['Telmisartan', '40 mg, morning'], ['Calcium carbonate', '500 mg, with lunch']],
-  Hypothyroidism: [['Levothyroxine', '75 mcg, empty stomach'], ['Vitamin D3', '60,000 IU, weekly']],
-  'PCOS with Thyroid': [['Levothyroxine', '50 mcg, empty stomach'], ['Metformin', '500 mg, after dinner'], ['Inositol', '2 g, twice a day']],
-  prenatal: [['Folic acid', '5 mg, morning'], ['Iron', '100 mg, after lunch'], ['Calcium', '500 mg, twice a day'], ['DHA', '200 mg, after dinner']],
-};
-function medsFor(condition) {
-  const list = MEDS[condition] || (/prenatal/i.test(condition) ? MEDS.prenatal : [['Prescribed medicine', 'As advised']]);
-  return list.map(([name, dose]) => ({ name, dose }));
 }
 
 function initials(name) {

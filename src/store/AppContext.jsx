@@ -260,6 +260,13 @@ function base(state, action) {
       };
     }
 
+    // Doctor sets the patient's medicines (the whole list); shown in the patient app
+    case 'SET_MEDICINES': {
+      const p = state.patients.find((x) => x.id === action.id);
+      if (!p) return state;
+      return updatePatient(state, p.id, (x) => addTimeline({ ...x, medicines: action.medicines }, action.note || `${x.doctor} updated the medicines`, 'note'));
+    }
+
     case 'ACK_ALERT':
       return { ...state, alerts: state.alerts.map((a) => (a.id === action.id ? { ...a, ack: true } : a)) };
 
@@ -346,6 +353,8 @@ function describe(action, prev, next) {
     }
     case 'REQUEST_CALLBACK':
       return ['Patient', `${name(id)} asked for a call back from the patient app`, id];
+    case 'SET_MEDICINES':
+      return ['Doctor', action.note ? `${action.note} for ${name(id)}` : `Updated medicines for ${name(id)}`, id];
     case 'SET_SETTINGS':
       return ['Care team', 'Updated clinic settings', null];
     case 'IMPORT_STATE':

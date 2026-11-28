@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX } from 'lucide-react';
+import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
 import { Avatar, Empty, Select, Btn, StatusPill } from '../components/ui';
@@ -7,6 +7,8 @@ import { PageHeader, SectionCard, SectionIcon, ToneBadge, EmptyState } from '../
 import { fullName, daysOverdue, todayISO, fmtLongDate, fmtHour } from '../lib/utils';
 import WeekCalendar from './WeekCalendar';
 import QuickBrief from './QuickBrief';
+import MedicinesEditor from './MedicinesEditor';
+import { patientMeds } from '../lib/medicines';
 
 const OPEN_APPT = ['Scheduled', 'Confirmed', 'Rescheduled'];
 
@@ -14,6 +16,7 @@ export default function DoctorDashboard() {
   const { state, dispatch, notify } = useApp();
   const [doctor, setDoctor] = useState(DOCTORS[0].name);
   const [brief, setBrief] = useState(null);
+  const [medsFor, setMedsFor] = useState(null); // patient whose medicines are being edited
   const doc = DOCTORS.find((d) => d.name === doctor);
   const mine = state.patients.filter((p) => p.doctor === doctor);
   const byId = Object.fromEntries(mine.map((p) => [p.id, p]));
@@ -128,8 +131,55 @@ export default function DoctorDashboard() {
         )}
       </SectionCard>
 
+      <SectionCard
+        title="Prescriptions"
+        description="Assign medicines to your patients. They appear in each patient's app."
+        icon={<SectionIcon icon={Pill} />}
+        flush
+      >
+        {mine.length === 0 ? (
+          <EmptyState icon={Pill} title="No patients yet" description="Patients assigned to you will show here." />
+        ) : (
+          <ul className="agenda rx-list">
+            {mine.map((p) => {
+              const meds = patientMeds(p);
+              return (
+                <li key={p.id}>
+                  <button className="queue-who" onClick={() => setMedsFor(p.id)}>
+                    <Avatar p={p} size={32} />
+                    <span>
+                      <b>{fullName(p)}</b>
+                      <small className="muted">{p.condition}</small>
+                    </span>
+                  </button>
+                  <span className="rx-meds muted small">{meds.length ? meds.map((m) => m.name).join(', ') : 'No medicines assigned'}</span>
+                  <ToneBadge tone={Array.isArray(p.medicines) ? 'brand' : 'neutral'}>
+                    {meds.length} medicine{meds.length === 1 ? '' : 's'}
+                  </ToneBadge>
+                  <div className="row-actions">
+                    <Btn variant="ghost" size="sm" onClick={() => setMedsFor(p.id)}>
+                      <Pill size={13} /> Manage
+                    </Btn>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
+
       <WeekCalendar doctor={doctor} />
-      {brief && <QuickBrief id={brief} onClose={() => setBrief(null)} />}
+      {brief && (
+        <QuickBrief
+          id={brief}
+          onClose={() => setBrief(null)}
+          onMedicines={(id) => {
+            setBrief(null);
+            setMedsFor(id);
+          }}
+        />
+      )}
+      {medsFor && <MedicinesEditor id={medsFor} onClose={() => setMedsFor(null)} />}
     </div>
   );
 }

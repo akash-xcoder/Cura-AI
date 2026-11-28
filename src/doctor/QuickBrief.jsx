@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { CheckCircle2, CalendarClock, Siren } from 'lucide-react';
+import { CheckCircle2, CalendarClock, Siren, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, RiskBadge, GapTag, CallPill, Btn, Select } from '../components/ui';
 import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate } from '../lib/utils';
 
-export default function QuickBrief({ id, onClose }) {
+export default function QuickBrief({ id, onClose, onMedicines }) {
   const { state, dispatch, notify } = useApp();
   const p = state.patients.find((x) => x.id === id);
   const [resched, setResched] = useState(false);
@@ -112,6 +112,11 @@ export default function QuickBrief({ id, onClose }) {
           >
             <CheckCircle2 size={16} /> Mark reviewed
           </Btn>
+          {onMedicines && (
+            <Btn variant="ghost" onClick={() => onMedicines(id)}>
+              <Pill size={16} /> Medicines
+            </Btn>
+          )}
           <Btn variant="primary" onClick={() => setResched(true)}>
             <CalendarClock size={16} /> Reschedule
           </Btn>
