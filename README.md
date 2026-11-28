@@ -1,7 +1,7 @@
 # Cura AI
 
 AI-assisted patient follow-up and care continuity platform for clinics and hospitals. Cura AI tracks three care gaps (missed appointments, pending investigations and overdue follow-ups) and runs a two-stage escalation: a WhatsApp reminder on the due date, then an AI voice call once the patient is overdue. If the patient reports worsening symptoms on the call, the doctor gets a red-flag alert.
-
+ 
 ## Roles 
 
 Switch roles from the top bar.
