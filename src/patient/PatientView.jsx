@@ -10,7 +10,7 @@ import { DOCTORS } from '../data/seed';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import './patient.css';
 
-export default function PatientView() {
+export default function PatientView({ userMenu }) {
   const { state, dispatch, notify } = useApp();
   const [pid, setPid] = useState(state.patients[0]?.id);
   const p = state.patients.find((x) => x.id === pid) || state.patients[0];
@@ -73,6 +73,7 @@ export default function PatientView() {
               You have <b>{todo} {todo === 1 ? 'thing' : 'things'}</b> to do today
             </p>
           </div>
+          <div className="pd-hello-tools">
           <label className="pd-picker">
             <span>Viewing as</span>
             <Select
@@ -91,6 +92,8 @@ export default function PatientView() {
               ))}
             </Select>
           </label>
+          {userMenu}
+          </div>
         </header>
 
         {urgent && (

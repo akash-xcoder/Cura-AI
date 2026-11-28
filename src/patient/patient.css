@@ -22,7 +22,7 @@
   width: 100%;
   min-height: 100vh;
   margin: 0;
-  padding: 32px clamp(20px, 2.5vw, 40px) 96px; /* bottom room for the docked user chip */
+  padding: 32px clamp(20px, 2.5vw, 40px);
   background: var(--pd-bg);
   color: var(--ink);
 }
@@ -337,7 +337,7 @@
 }
 
 .pd-messages {
-  background: linear-gradient(180deg, var(--pd-soft) 0%, color-mix(in srgb, var(--pd-violet-soft) 70%, var(--pd-soft)) 100%);
+  background: linear-gradient(180deg, var(--pd-card) 0%, var(--pd-card) 40%, color-mix(in srgb, var(--pd-violet-soft) 35%, var(--pd-card)) 100%);
 }
 .pd-list {
   list-style: none;
@@ -355,13 +355,13 @@
   padding: 14px;
   text-align: left;
   background: var(--pd-card);
-  border: 1px solid transparent;
+  border: 1px solid var(--pd-line);
   border-radius: 18px;
   cursor: pointer;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 .pd-row:hover {
-  border-color: var(--pd-line);
+  border-color: color-mix(in srgb, var(--pd-violet) 30%, var(--pd-line));
   box-shadow: var(--pd-shadow);
 }
 .pd-row-ico {
@@ -546,7 +546,7 @@
   flex-direction: column;
   border-radius: 22px;
   padding: 20px;
-  background: linear-gradient(180deg, var(--pd-soft) 0%, color-mix(in srgb, var(--pd-violet-soft) 80%, var(--pd-soft)) 100%);
+  background: linear-gradient(180deg, var(--pd-card) 0%, var(--pd-card) 40%, color-mix(in srgb, var(--pd-violet-soft) 35%, var(--pd-card)) 100%);
 }
 .pd-doc h3 {
   margin: 0;
@@ -632,7 +632,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--pd-card);
+  background: var(--pd-violet-soft);
   color: var(--pd-violet);
 }
 .pd-visit-actions {
@@ -785,26 +785,30 @@
   :root:not([data-theme='light']) .app-patient .main { background: #11131b; }
 }
 :root[data-theme='dark'] .app-patient .main { background: #11131b; }
+.pd-hello-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .user-dock {
-  position: fixed;
-  left: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  z-index: 30; /* below dialogs and their overlay */
+  position: relative;
+  z-index: 30;
 }
 .user-dock-chip.top-user {
-  height: 52px;
-  padding: 0 16px 0 8px;
+  height: 44px;
+  padding: 0 16px 0 6px;
   gap: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
+  background: var(--pd-card, var(--surface));
+  box-shadow: var(--pd-shadow, var(--shadow));
 }
 .user-dock-chip.top-user:hover {
   background: var(--surface);
   transform: translateY(-1px);
 }
 .user-dock-chip .foot-avatar {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
 }
 .user-dock .top-user-text {
   display: block;
@@ -812,7 +816,9 @@
 .user-dock-menu {
   position: absolute;
   left: 0;
-  bottom: calc(100% + 8px);
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
   display: grid;
   gap: 2px;
   min-width: 200px;
@@ -854,12 +860,14 @@
   to { opacity: 1; transform: none; }
 }
 @media (max-width: 760px) {
-  .app-patient .pd {
-    padding-bottom: 96px; /* room for the docked chip */
+  .pd-hello-tools {
+    width: 100%;
   }
-  .user-dock {
-    left: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  .pd-hello-tools .pd-picker {
+    flex: 1 1 200px;
+  }
+  .user-dock .top-user-text small {
+    max-width: 120px;
   }
 }
 
@@ -931,14 +939,16 @@
   position: relative;
   width: 100%;
   height: 100%;
-  max-height: 260px;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: drop-shadow(0 18px 30px rgba(80, 60, 160, 0.18));
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(80, 60, 160, 0.16);
 }
 .pd-portrait:has(.pd-photo) {
-  height: 260px;
-  margin-bottom: 0;
+  margin: 16px 0;
+}
+.pd-portrait:has(.pd-photo) .pd-blob {
+  display: none;
 }
 .pd-photo-sm,
 .pd-initials-sm {
@@ -1206,7 +1216,6 @@
     flex-direction: column;
     gap: 16px;
     min-height: 0;
-    padding-bottom: 60px; /* room for the docked user chip under the left column */
   }
   .pd-hello {
     padding: 0 4px;
@@ -1263,10 +1272,31 @@
   .pd-med-top {
     height: clamp(64px, 9vh, 92px);
   }
+  /* right column becomes a flush sidebar: no outer padding, square corners, full height */
+  .pd {
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+  }
+  .pd-main {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
   .pd-visit {
     position: static;
-    height: 100%;
+    height: 100vh;
     min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: -1px 0 0 var(--pd-line), -12px 0 32px rgba(80, 60, 160, 0.05);
+  }
+  .pd-visit-head {
+    margin: 0;
+    padding: 24px 24px 16px;
+  }
+  .pd-visit-card {
+    border-radius: 0;
+    padding: 12px 24px 24px;
   }
   .pd-portrait {
     min-height: 0;

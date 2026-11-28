@@ -163,10 +163,9 @@ export default function App() {
       <main className="main">
         {role === 'care' && <CareTeam tab={careTab} setTab={setCareTab} openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
         {role === 'doctor' && <DoctorDashboard />}
-        {role === 'patient' && <PatientView />}
+        {role === 'patient' && <PatientView userMenu={<UserDock name={state.settings.coordinator} clinic={state.settings.clinicName} role={role} setRole={setRole} />} />}
       </main>
 
-      {role === 'patient' && <UserDock name={state.settings.coordinator} clinic={state.settings.clinicName} role={role} setRole={setRole} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} onGo={go} />
       <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
       <Toasts />
@@ -174,7 +173,7 @@ export default function App() {
   );
 }
 
-// Patient view hides the top bar; this chip in the bottom-left corner keeps a way back to the other roles
+// Patient view hides the top bar; this chip in its header keeps a way back to the other roles
 function UserDock({ name, clinic, role, setRole }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
