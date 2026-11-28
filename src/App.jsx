@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Users, Stethoscope, Smartphone, RotateCcw, Search, ChevronRight } from 'lucide-react';
 import CareTeam, { CARE_TABS } from './care/CareTeam';
 import DoctorDashboard from './doctor/DoctorDashboard';
@@ -99,7 +99,8 @@ export default function App() {
         : ['Patient', 'Dashboard'];
 
   return (
-    <div className="app">
+    <div className={`app ${role === 'patient' ? 'app-patient' : ''}`}>
+      {role !== 'patient' && (
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
@@ -157,6 +158,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       <main className="main">
         {role === 'care' && <CareTeam tab={careTab} setTab={setCareTab} openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
@@ -164,9 +166,48 @@ export default function App() {
         {role === 'patient' && <PatientView />}
       </main>
 
+      {role === 'patient' && <UserDock name={state.settings.coordinator} clinic={state.settings.clinicName} role={role} setRole={setRole} />}
       <CommandPalette open={palette} onClose={() => setPalette(false)} onGo={go} />
       <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
       <Toasts />
+    </div>
+  );
+}
+
+// Patient view hides the top bar; this chip in the bottom-left corner keeps a way back to the other roles
+function UserDock({ name, clinic, role, setRole }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className="user-dock" ref={ref}>
+      {open && (
+        <div className="user-dock-menu" role="menu">
+          <small>Switch view</small>
+          {ROLES.map((r) => (
+            <button key={r.id} role="menuitemradio" aria-checked={role === r.id} className={role === r.id ? 'on' : ''} onClick={() => { setRole(r.id); setOpen(false); }}>
+              <r.icon size={15} /> {r.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <button className="top-user user-dock-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={`${name}, switch view`}>
+        <span className="foot-avatar">{initialsOf(name)}</span>
+        <span className="top-user-text">
+          <b>{name}</b>
+          <small>{clinic}</small>
+        </span>
+      </button>
     </div>
   );
 }

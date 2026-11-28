@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  HeartPulse, Activity, Pill, Upload, Check, MessageCircle, Bot, FileText, PhoneIncoming, CalendarDays, Clock,
-  Stethoscope, CalendarClock, ChevronDown, Siren,
+  HeartPulse, Activity, Pill, Upload, Check, Bot, FileText, PhoneIncoming, CalendarDays, Clock,
+  Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
 } from 'lucide-react';
-import { Btn, Modal, Select } from '../components/ui';
+import { RiWhatsappFill } from '@remixicon/react';
+import { Modal, Select } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
@@ -101,15 +102,15 @@ export default function PatientView() {
           </div>
         )}
 
-        <section className="pd-stats" aria-label="Your health readings">
+        <section className="pd-stats" aria-label="Your health readings" key={p.id}>
           <article className="pd-card pd-stat">
             <div className="pd-stat-top">
               <span>Heart rate</span>
-              <i className="pd-ico pd-ico-violet"><HeartPulse size={17} /></i>
+              <i className="pd-ico pd-ico-violet pd-beat"><HeartPulse size={17} /></i>
             </div>
             <Sparkline values={vitals.hr} />
             <p className="pd-num">
-              {vitals.hr.at(-1)} <small>BPM</small>
+              <CountUp value={vitals.hr.at(-1)} /> <small>BPM</small>
             </p>
           </article>
 
@@ -120,11 +121,11 @@ export default function PatientView() {
             </div>
             <div className="pd-bars" aria-hidden="true">
               {vitals.sys.map((v, i) => (
-                <span key={i} style={{ height: `${Math.max(18, ((v - 100) / 70) * 100)}%` }} className={v >= 140 ? 'hi' : ''} />
+                <span key={i} style={{ height: `${Math.max(18, ((v - 100) / 70) * 100)}%`, animationDelay: `${i * 45}ms` }} className={v >= 140 ? 'hi' : ''} />
               ))}
             </div>
             <p className="pd-num">
-              {vitals.sys.at(-1)}/{vitals.dia} <small>mmHg</small>
+              <CountUp value={vitals.sys.at(-1)} />/<CountUp value={vitals.dia} /> <small>mmHg</small>
             </p>
           </article>
 
@@ -134,10 +135,10 @@ export default function PatientView() {
               <i className="pd-ico pd-ico-blue"><Pill size={17} /></i>
             </div>
             <div className="pd-progress" role="progressbar" aria-valuenow={vitals.adherence} aria-valuemin={0} aria-valuemax={100}>
-              <i style={{ width: `${vitals.adherence}%` }} />
+              <i className="pd-grow" style={{ width: `${vitals.adherence}%` }} />
             </div>
             <p className="pd-num">
-              {vitals.adherence}% <small>{Math.round((vitals.adherence / 100) * meds.length * 7)}/{meds.length * 7} doses</small>
+              <CountUp value={vitals.adherence} />% <small>{Math.round((vitals.adherence / 100) * meds.length * 7)}/{meds.length * 7} doses</small>
             </p>
           </article>
 
@@ -186,7 +187,7 @@ export default function PatientView() {
               </div>
             </div>
             <ul className="pd-list">
-              <MessageRow icon={<MessageCircle size={18} />} tone="green" title="WhatsApp" meta={lastWa?.time} text={lastWa ? lastWa.text.split('\n\n')[1] || lastWa.text : 'No WhatsApp reminders yet.'} />
+              <MessageRow icon={<RiWhatsappFill size={22} />} tone="wa" title="WhatsApp" meta={lastWa?.time} text={lastWa ? lastWa.text.split('\n\n')[1] || lastWa.text : 'No WhatsApp reminders yet.'} />
               <MessageRow icon={<Bot size={18} />} tone="violet" title="Check-in call" meta={p.call ? fmtLongDate(p.call.at) : null} text={p.call ? plainSummary(p) : 'No check-in calls yet.'} />
               <MessageRow
                 icon={<Stethoscope size={18} />}
@@ -249,7 +250,7 @@ export default function PatientView() {
           <div className="pd-portrait" aria-hidden="true">
             <span className="pd-blob" />
             <span className="pd-blob pd-blob-2" />
-            <span className="pd-initials">{initials(p.doctor)}</span>
+            <DoctorPhoto name={p.doctor} />
           </div>
 
           <div className="pd-about">
@@ -297,7 +298,7 @@ export default function PatientView() {
         </div>
       </aside>
 
-      {sheet && <RescheduleModal p={p} onClose={() => setSheet(false)} />}
+      {sheet && <BookingModal p={p} specialty={doctor?.specialty} onClose={() => setSheet(false)} />}
     </div>
   );
 }
@@ -342,7 +343,7 @@ function Sparkline({ values }) {
           <stop offset="1" stopColor="var(--pd-violet)" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={`${d} L${w},${h} L0,${h} Z`} fill="url(#pd-spark-fill)" />
+      <path d={`${d} L${w},${h} L0,${h} Z`} className="pd-spark-area" fill="url(#pd-spark-fill)" />
       <path d={d} fill="none" stroke="var(--pd-violet)" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -397,42 +398,142 @@ function plainSummary(p) {
   return (map[r] || p.call.summary || 'Your check-in call was logged.') + date;
 }
 
-function RescheduleModal({ p, onClose }) {
-  const { dispatch, notify } = useApp();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i + 1));
-  const [date, setDate] = useState(days[0]);
+// Photos live in public/doctors/<first-last>.jpg; until one is added the initials badge shows instead
+function DoctorPhoto({ name, small }) {
+  const slug = name.replace(/^Dr\.?\s*/i, '').toLowerCase().replace(/[^a-z]+/g, '-');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [slug]);
+  if (failed) return <span className={small ? 'pd-initials pd-initials-sm' : 'pd-initials'}>{initials(name)}</span>;
+  return <img className={small ? 'pd-photo pd-photo-sm' : 'pd-photo'} src={`/doctors/${slug}.jpg`} alt={name} onError={() => setFailed(true)} />;
+}
+
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+// Counts up from 0 when the card appears
+function CountUp({ value, ms = 900 }) {
+  const [n, setN] = useState(() => (reducedMotion() ? value : 0));
+  useEffect(() => {
+    if (reducedMotion()) {
+      setN(value);
+      return undefined;
+    }
+    let raf;
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setN(Math.round(value * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return n;
+}
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const longDay = (d) => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
+
+// Calendly-style picker: visit details, a month calendar, then the free times for the chosen day
+function BookingModal({ p, specialty, onClose }) {
+  const { state, dispatch, notify } = useApp();
+  const first = addDays(todayISO(), 1);
+  const last = addDays(todayISO(), 45);
+  const isOpenDay = (d) => d >= first && d <= last && new Date(`${d}T00:00`).getDay() !== 0; // clinic shut on Sundays
+  const firstOpen = Array.from({ length: 7 }, (_, i) => addDays(first, i)).find(isOpenDay);
+  const [date, setDate] = useState(firstOpen);
+  const [month, setMonth] = useState(() => {
+    const d = new Date(`${firstOpen}T00:00`);
+    return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  });
   const [slot, setSlot] = useState(null);
 
+  const m = new Date(month);
+  const lead = (m.getDay() + 6) % 7; // Monday-first grid
+  const daysInMonth = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => iso(new Date(m.getFullYear(), m.getMonth(), i + 1)))];
+  const canPrev = iso(new Date(m.getFullYear(), m.getMonth(), 0)) >= first;
+  const canNext = iso(new Date(m.getFullYear(), m.getMonth() + 1, 1)) <= last;
+  const shift = (k) => setMonth(new Date(m.getFullYear(), m.getMonth() + k, 1).getTime());
+
+  // Hide times the same doctor already has booked
+  const docPatients = new Set(state.patients.filter((x) => x.doctor === p.doctor).map((x) => x.id));
+  const busy = state.appts.filter((a) => a.date === date && docPatients.has(a.patientId) && !['Cancelled', 'Missed'].includes(a.status));
+  const free = TIME_SLOTS.filter((s) => !busy.some((a) => s >= a.start && s < a.start + (a.duration || 0.5)));
+
+  const book = () => {
+    dispatch({ type: 'RESCHEDULE', id: p.id, date, start: slot, source: 'patient app' });
+    notify(`Request sent for ${fmtDate(date)}, ${fmtHour(slot)}`, 'blue');
+    onClose();
+  };
+
   return (
-    <Modal open onClose={onClose} title="Choose a new time" width={460}>
-      <div className="day-chips">
-        {days.map((d) => (
-          <button key={d} className={date === d ? 'on' : ''} onClick={() => setDate(d)}>
-            <small>{fmtDate(d, { weekday: 'short' })}</small>
-            <b>{fmtDate(d, { day: 'numeric' })}</b>
-          </button>
-        ))}
-      </div>
-      <div className="slot-chips">
-        {TIME_SLOTS.map((s) => (
-          <button key={s} className={slot === s ? 'on' : ''} onClick={() => setSlot(s)}>
-            {fmtHour(s)}
-          </button>
-        ))}
-      </div>
-      <div className="pd-sheet-actions">
-        <Btn
-          variant="primary"
-          block
-          disabled={slot == null}
-          onClick={() => {
-            dispatch({ type: 'RESCHEDULE', id: p.id, date, start: slot, source: 'patient app' });
-            notify(`Request sent for ${fmtDate(date)}, ${fmtHour(slot)}`, 'blue');
-            onClose();
-          }}
-        >
-          {slot == null ? 'Pick a time slot' : `Request ${fmtDate(date)}, ${fmtHour(slot)}`}
-        </Btn>
+    <Modal open onClose={onClose} title="Book a new time" width={980}>
+      <div className="bk">
+        <aside className="bk-info">
+          <DoctorPhoto name={p.doctor} small />
+          <small>{p.doctor}</small>
+          <h3>Follow-up visit</h3>
+          <ul>
+            <li><Clock size={16} /> 30 min</li>
+            <li><MapPin size={16} /> {state.settings.clinicName}</li>
+            <li><Stethoscope size={16} /> {specialty || 'Consultation'}, {p.condition}</li>
+            {slot != null && (
+              <li className="bk-picked"><CalendarDays size={16} /> {fmtHour(slot)}, {longDay(date)}</li>
+            )}
+          </ul>
+        </aside>
+
+        <section className="bk-cal">
+          <h4>Select a date and time</h4>
+          <div className="bk-month">
+            <button onClick={() => shift(-1)} disabled={!canPrev} aria-label="Previous month"><ChevronLeft size={18} /></button>
+            <b>{m.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</b>
+            <button onClick={() => shift(1)} disabled={!canNext} aria-label="Next month"><ChevronRight size={18} /></button>
+          </div>
+          <div className="bk-grid">
+            {WEEKDAYS.map((w) => <span key={w} className="bk-wd">{w}</span>)}
+            {cells.map((d, i) =>
+              d ? (
+                <button
+                  key={d}
+                  className={`bk-day ${isOpenDay(d) ? 'open' : ''} ${d === date ? 'on' : ''} ${d === todayISO() ? 'today' : ''}`}
+                  disabled={!isOpenDay(d)}
+                  onClick={() => {
+                    setDate(d);
+                    setSlot(null);
+                  }}
+                  aria-label={longDay(d)}
+                  aria-pressed={d === date}
+                >
+                  {Number(d.slice(8))}
+                </button>
+              ) : (
+                <span key={`x${i}`} />
+              ),
+            )}
+          </div>
+          <p className="bk-tz"><Globe size={14} /> India Standard Time (IST)</p>
+        </section>
+
+        <section className="bk-slots">
+          <h5>{longDay(date)}</h5>
+          <div className="bk-slot-list" key={date}>
+            {free.length === 0 && <p className="bk-empty">No free times on this day. Try another date.</p>}
+            {free.map((s) =>
+              slot === s ? (
+                <div key={s} className="bk-split">
+                  <span>{fmtHour(s)}</span>
+                  <button onClick={book}>Confirm</button>
+                </div>
+              ) : (
+                <button key={s} className="bk-slot" onClick={() => setSlot(s)}>
+                  {fmtHour(s)}
+                </button>
+              ),
+            )}
+          </div>
+        </section>
       </div>
     </Modal>
   );
