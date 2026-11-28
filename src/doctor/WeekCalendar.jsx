@@ -174,7 +174,7 @@ export default function WeekCalendar({ doctor }) {
         </div>
       </div>
 
-      {edit && (
+      {edit && patientsById[edit.appt.patientId] && (
         <EditPopover
           key={edit.appt.id}
           edit={edit}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Building2, MessageCircle, PhoneCall, Stethoscope, Database, RotateCcw, Save, Download, Upload, Minus, Plus } from 'lucide-react';
 import * as Switch from '@/components/align/switch';
 import { useApp } from '../store/AppContext';
@@ -32,6 +32,14 @@ export default function Settings() {
   const [f, setF] = useState(state.settings);
   const fileRef = useRef(null);
   const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
+  // Settings are shared: when they change elsewhere (sign-in load, another browser),
+  // refresh the form unless it holds unsaved edits
+  const seen = useRef(state.settings);
+  useEffect(() => {
+    const prev = seen.current;
+    seen.current = state.settings;
+    setF((cur) => (JSON.stringify(cur) === JSON.stringify(prev) ? state.settings : cur));
+  }, [state.settings]);
   const dirty = JSON.stringify(f) !== JSON.stringify(state.settings);
   const valid = f.clinicName.trim() && f.coordinator.trim();
   const sample = state.patients[0];

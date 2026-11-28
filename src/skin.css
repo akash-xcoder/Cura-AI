@@ -2422,3 +2422,34 @@ button[role='combobox'] > span:first-child {
     border-bottom: 1px solid var(--hair);
   }
 }
+
+/* Supabase sync indicator */
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.sync-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.sync-live i { background: #22a06b; box-shadow: 0 0 0 3px rgba(34, 160, 107, 0.18); }
+.sync-saving i,
+.sync-connecting i { background: #e0a100; animation: sync-pulse 1s ease-in-out infinite; }
+.sync-offline { color: var(--red-ink); background: var(--red-soft); }
+.sync-offline i { background: var(--red); }
+.sync-inline { margin: 2px 4px 6px; align-self: flex-start; }
+@keyframes sync-pulse { 50% { opacity: 0.35; } }
+@media (max-width: 1100px) {
+  .topbar .sync-badge:not(.sync-offline) { padding: 0 8px; font-size: 0; gap: 0; }
+}

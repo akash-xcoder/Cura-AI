@@ -27,7 +27,6 @@ export default function SeverePatients() {
   const { state, dispatch, notify } = useApp();
   const care = useCare();
   const [doctor, setDoctor] = useState('');
-  const [addedTasks, setAddedTasks] = useState(() => new Set());
   const today = todayISO();
 
   // Clinic doctors first, then anyone else a patient has been assigned to
@@ -54,7 +53,7 @@ export default function SeverePatients() {
   const notCalledOverdue = notCalled.filter(({ p }) => p.status === 'Overdue').length;
   const severePct = Math.round((severe.length / Math.max(scored.length, 1)) * 100);
 
-  const hasOpenTask = (p) => addedTasks.has(p.id) || state.tasks.some((t) => t.patientId === p.id && !t.done && t.text === followUpText(p));
+  const hasOpenTask = (p) => state.tasks.some((t) => t.patientId === p.id && !t.done && t.text === followUpText(p));
 
   const markReviewed = (p) => {
     dispatch({ type: 'MARK_REVIEWED', id: p.id });
@@ -63,7 +62,6 @@ export default function SeverePatients() {
 
   const addFollowUp = (p) => {
     dispatch({ type: 'ADD_TASK', task: { text: followUpText(p), due: todayISO(), patientId: p.id, source: 'Manual' } });
-    setAddedTasks((prev) => new Set(prev).add(p.id));
     notify(`Follow-up task added for ${fullName(p)}, due today`);
   };
 

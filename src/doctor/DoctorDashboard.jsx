@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
@@ -9,12 +9,25 @@ import WeekCalendar from './WeekCalendar';
 import QuickBrief from './QuickBrief';
 import MedicinesEditor from './MedicinesEditor';
 import { patientMeds } from '../lib/medicines';
+import { useAuth } from '../auth/AuthProvider';
 
 const OPEN_APPT = ['Scheduled', 'Confirmed', 'Rescheduled'];
 
+// "Dr. Priya Sharma", "priya sharma" and "Dr Priya  Sharma" all compare equal
+const normName = (s) => (s || '').toLowerCase().replace(/^\s*dr\.?\s+/, '').replace(/\s+/g, ' ').trim();
+
+// The doctor whose dashboard to open: the signed-in user if their name matches a doctor, else the first doctor
+function doctorForUser(user) {
+  const n = normName(user?.user_metadata?.full_name);
+  return (n && DOCTORS.find((d) => normName(d.name) === n)?.name) || DOCTORS[0].name;
+}
+
 export default function DoctorDashboard() {
   const { state, dispatch, notify } = useApp();
-  const [doctor, setDoctor] = useState(DOCTORS[0].name);
+  const { user } = useAuth();
+  // Defaults to the signed-in doctor; the picker still lets anyone switch to another doctor's view
+  const [doctor, setDoctor] = useState(() => doctorForUser(user));
+  useEffect(() => setDoctor(doctorForUser(user)), [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [brief, setBrief] = useState(null);
   const [medsFor, setMedsFor] = useState(null); // patient whose medicines are being edited
   const doc = DOCTORS.find((d) => d.name === doctor);
@@ -142,6 +155,7 @@ export default function DoctorDashboard() {
         ) : (
           <ul className="agenda rx-list">
             {mine.map((p) => {
+              const prescribed = Array.isArray(p.medicines);
               const meds = patientMeds(p);
               return (
                 <li key={p.id}>
@@ -152,9 +166,15 @@ export default function DoctorDashboard() {
                       <small className="muted">{p.condition}</small>
                     </span>
                   </button>
-                  <span className="rx-meds muted small">{meds.length ? meds.map((m) => m.name).join(', ') : 'No medicines assigned'}</span>
-                  <ToneBadge tone={Array.isArray(p.medicines) ? 'brand' : 'neutral'}>
-                    {meds.length} medicine{meds.length === 1 ? '' : 's'}
+                  <span className="rx-meds muted small">
+                    {prescribed
+                      ? meds.length
+                        ? meds.map((m) => m.name).join(', ')
+                        : 'No medicines assigned'
+                      : `Not prescribed yet${meds.length ? ` (typical: ${meds.map((m) => m.name).join(', ')})` : ''}`}
+                  </span>
+                  <ToneBadge tone={prescribed ? 'brand' : 'neutral'}>
+                    {prescribed ? `${meds.length} medicine${meds.length === 1 ? '' : 's'}` : 'Not set'}
                   </ToneBadge>
                   <div className="row-actions">
                     <Btn variant="ghost" size="sm" onClick={() => setMedsFor(p.id)}>

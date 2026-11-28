@@ -1,5 +1,5 @@
-// Medicines a patient takes. A doctor's prescription (patient.medicines, saved with the rest of the
-// app state in localStorage) wins; until the doctor sets one, a typical list for the condition is shown.
+// Medicines a patient takes. A doctor's prescription (patient.medicines, saved with the patient in Supabase)
+// wins; until the doctor sets one, a typical list for the condition is shown.
 
 const BY_CONDITION = {
   'Post-Angioplasty': [['Aspirin', '75 mg, after breakfast'], ['Clopidogrel', '75 mg, after breakfast'], ['Atorvastatin', '40 mg, at night'], ['Metoprolol', '25 mg, twice a day'], ['Pantoprazole', '40 mg, before breakfast']],

@@ -6,6 +6,7 @@ import {
 import { RiWhatsappFill } from '@remixicon/react';
 import { Modal, Select } from '../components/ui';
 import { useApp } from '../store/AppContext';
+import { useAuth } from '../auth/AuthProvider';
 import { DOCTORS } from '../data/seed';
 import { patientMeds } from '../lib/medicines';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
@@ -13,10 +14,13 @@ import './patient.css';
 
 export default function PatientView({ userMenu }) {
   const { state, dispatch, notify } = useApp();
-  const [pid, setPid] = useState(state.patients[0]?.id);
-  const p = state.patients.find((x) => x.id === pid) || state.patients[0];
+  const { user } = useAuth();
+  // A signed-in patient whose name matches a record sees their own dashboard by default.
+  // Worked out on every render so it still lands once the Supabase data arrives.
+  const own = ownPatient(user, state.patients);
+  const [pid, setPid] = useState(null); // null = not picked yet, follow the default
+  const p = state.patients.find((x) => x.id === pid) || own || state.patients[0];
   const [sheet, setSheet] = useState(false);
-  const [taken, setTaken] = useState({}); // { [patientId]: { [medName]: true } }
   const vitals = useMemo(() => (p ? makeVitals(p) : null), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return null;
 
@@ -31,8 +35,9 @@ export default function PatientView({ userMenu }) {
   const lastWa = [...p.whatsapp.log].reverse().find((m) => m.from === 'clinic');
   const doctor = DOCTORS.find((d) => d.name === p.doctor);
   const meds = patientMeds(p); // the doctor's prescription, or the condition's usual list until one is set
-  const takenNow = taken[p.id] || {};
-  const takenCount = meds.filter((m) => takenNow[m.name]).length;
+  // Ticks live on the patient record (synced, visible to doctors), one list per day so they reset daily
+  const takenToday = new Set(p.medsTaken?.[today] || []);
+  const takenCount = meds.filter((m) => takenToday.has(m.name)).length;
   const todo = [isOverdue, labPending, next && next.status !== 'Confirmed', meds.length > takenCount].filter(Boolean).length;
 
   const confirm = () => {
@@ -43,7 +48,7 @@ export default function PatientView({ userMenu }) {
     dispatch({ type: 'REQUEST_CALLBACK', id: p.id });
     notify('Call back requested. The care team has been told.');
   };
-  const toggleMed = (name) => setTaken((t) => ({ ...t, [p.id]: { ...t[p.id], [name]: !t[p.id]?.[name] } }));
+  const toggleMed = (name) => dispatch({ type: 'TOGGLE_MED_TAKEN', id: p.id, name, date: today });
 
   return (
     <div className="pd">
@@ -86,7 +91,7 @@ export default function PatientView({ userMenu }) {
           </div>
         )}
 
-        <section className="pd-stats" aria-label="Your health readings" key={p.id}>
+        <section className="pd-stats" aria-label="Sample health readings (demo data)" key={p.id}>
           <article className="pd-card pd-stat">
             <div className="pd-stat-top">
               <span>Heart rate</span>
@@ -142,6 +147,7 @@ export default function PatientView({ userMenu }) {
             </article>
           )}
         </section>
+        <p className="pd-demo-note">Heart rate, blood pressure and weekly doses are demo readings, not from a device or your records.</p>
 
         <div className="pd-lower">
           <section className="pd-card pd-panel pd-messages">
@@ -177,7 +183,7 @@ export default function PatientView({ userMenu }) {
             <div className="pd-med-grid">
               {meds.length === 0 && <p className="pd-med-empty">No medicines yet. {p.doctor} will add them after your visit.</p>}
               {meds.map((m, i) => {
-                const on = !!takenNow[m.name];
+                const on = takenToday.has(m.name);
                 return (
                   <button key={`${m.name}-${i}`} className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
                     <span className="pd-med-top">
@@ -327,6 +333,15 @@ function makeVitals(p) {
   const dia = Math.round(sys.at(-1) * 0.62);
   const adherence = Math.round(p.status === 'Overdue' ? 55 + rnd() * 20 : 78 + rnd() * 20);
   return { hr, sys, dia, adherence };
+}
+
+// The patient record for a signed-in patient, matched on full name (case and spacing ignored)
+function ownPatient(user, patients) {
+  const meta = user?.user_metadata;
+  if (meta?.role !== 'patient') return null;
+  const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const name = norm(meta.full_name);
+  return (name && patients.find((x) => norm(fullName(x)) === name)) || null;
 }
 
 function initials(name) {

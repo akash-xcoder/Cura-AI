@@ -6,8 +6,8 @@ import { fullName } from '../lib/utils';
 import { patientMeds, COMMON_MEDICINES, DOSE_TIMES } from '../lib/medicines';
 import './medicines.css';
 
-// Doctor assigns or removes a patient's medicines. Every change is saved right away (app state is kept in
-// localStorage) and shows up in the "Your medicines" panel of the patient app.
+// Doctor assigns or removes a patient's medicines. Every change is dispatched to the shared store (synced to
+// Supabase) and shows up in the "Your medicines" panel of the patient app.
 export default function MedicinesEditor({ id, onClose }) {
   const { state, dispatch, notify } = useApp();
   const p = state.patients.find((x) => x.id === id);
@@ -17,7 +17,8 @@ export default function MedicinesEditor({ id, onClose }) {
   const listRef = useRef(null);
   if (!p) return null;
 
-  const meds = patientMeds(p);
+  const prescribed = Array.isArray(p.medicines);
+  const meds = patientMeds(p); // until the doctor saves a list, this is the typical list for the condition
   const save = (list, note) => dispatch({ type: 'SET_MEDICINES', id: p.id, medicines: list, note });
 
   const add = (e) => {
@@ -57,6 +58,22 @@ export default function MedicinesEditor({ id, onClose }) {
       <p className="med-sync small muted">
         <Smartphone size={14} /> Changes show up straight away in {p.firstName}’s patient app.
       </p>
+
+      {!prescribed && meds.length > 0 && (
+        <p className="med-sync small muted">
+          Not prescribed yet. Below is the typical list for {p.condition}; adding or removing a medicine saves it as {p.firstName}’s prescription.{' '}
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              save(meds, `${p.doctor} confirmed the medicines`);
+              notify(`Medicines confirmed for ${p.firstName}`);
+            }}
+          >
+            Confirm this list
+          </Btn>
+        </p>
+      )}
 
       <ul className="med-list" ref={listRef}>
         {meds.length === 0 && <li className="med-empty">No medicines assigned yet. Add the first one below.</li>}

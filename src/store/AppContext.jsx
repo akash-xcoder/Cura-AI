@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { makeSeed, DEFAULT_SETTINGS, extraInsights } from '../data/seed';
 import { addDays, todayISO, uid, fullName, nowStamp, fmtDate, fmtHour } from '../lib/utils';
 import { whatsappMessage, taskForCall, reminderSignature } from '../lib/callScript';
+import { supabase } from '../lib/supabase';
+import { loadRemote, pushDiff, subscribe, applyRemote, knownFrom, sig } from '../lib/sync';
 
 const KEY = 'cura-ai-state-v3';
 const VERSION = 4;
@@ -267,6 +269,18 @@ function base(state, action) {
       return updatePatient(state, p.id, (x) => addTimeline({ ...x, medicines: action.medicines }, action.note || `${x.doctor} updated the medicines`, 'note'));
     }
 
+    // Patient ticks a medicine as taken (or not) for a day; one list per date so ticks reset daily
+    case 'TOGGLE_MED_TAKEN':
+      return updatePatient(state, action.id, (p) => {
+        const day = p.medsTaken?.[action.date] || [];
+        const list = day.includes(action.name) ? day.filter((n) => n !== action.name) : [...day, action.name];
+        // keep the last 30 days of history
+        const kept = Object.entries({ ...(p.medsTaken || {}), [action.date]: list })
+          .sort(([x], [y]) => y.localeCompare(x))
+          .slice(0, 30);
+        return { ...p, medsTaken: Object.fromEntries(kept) };
+      });
+
     case 'ACK_ALERT':
       return { ...state, alerts: state.alerts.map((a) => (a.id === action.id ? { ...a, ack: true } : a)) };
 
@@ -285,6 +299,14 @@ function base(state, action) {
     // Restore a backup file made with Export in Settings
     case 'IMPORT_STATE':
       return migrate(action.data);
+
+    // Supabase: replace everything with what the database holds (on start / sign-in)
+    case 'HYDRATE':
+      return migrate({ ...state, ...action.data, version: VERSION });
+
+    // Supabase realtime: a row changed on another device or dashboard
+    case 'REMOTE_CHANGE':
+      return applyRemote(state, action.change);
 
     case 'RESET':
       return makeSeed();
@@ -376,7 +398,14 @@ function reducer(state, action) {
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
   const [toasts, setToasts] = useState([]);
+  // 'local' (no Supabase configured) | 'connecting' | 'live' | 'saving' | 'offline'
+  const [sync, setSync] = useState(supabase ? 'connecting' : 'local');
+  const stateRef = useRef(state);
+  const knownRef = useRef(null); // what the database holds; null until loaded, and nothing is written before that
+  const queueRef = useRef(Promise.resolve());
+  stateRef.current = state;
 
+  // localStorage stays as an offline cache
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
@@ -385,13 +414,98 @@ export function AppProvider({ children }) {
     }
   }, [state]);
 
+  // Load from Supabase (or seed an empty database), then follow realtime changes.
+  // The provider is only mounted while someone is signed in (see the auth gate in App.jsx), and remounts per user.
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let cancelled = false;
+    let unsubscribe = () => {};
+
+    const start = async () => {
+      unsubscribe();
+      knownRef.current = null;
+      setSync('connecting');
+      try {
+        // never read or seed without a session: an RLS-filtered empty result must not look like an empty database
+        const { data: auth } = await supabase.auth.getSession();
+        if (!auth.session) {
+          if (!cancelled) setSync('offline');
+          return;
+        }
+        const remote = await loadRemote();
+        if (cancelled) return;
+        if (remote) {
+          dispatch({ type: 'HYDRATE', data: remote });
+          knownRef.current = knownFrom(migrate({ ...remote, version: VERSION }));
+        } else {
+          // empty database: this browser's data becomes the starting point
+          const known = knownFrom({ patients: [], appts: [], tasks: [], alerts: [], activity: [] });
+          known.settings = null;
+          await pushDiff(stateRef.current, known);
+          knownRef.current = known;
+        }
+        if (cancelled) return;
+        unsubscribe = subscribe(
+          (change) => {
+            const known = knownRef.current;
+            if (!known) return;
+            if (change.key === 'settings') {
+              if (!change.data || sig(change.data) === known.settings) return;
+              known.settings = sig(change.data);
+            } else if (change.op === 'delete') {
+              if (!known[change.key]?.has(change.id)) return; // our own delete coming back
+              known[change.key].delete(change.id);
+            } else {
+              if (!change.data || known[change.key]?.get(change.id) === sig(change.data)) return; // our own write coming back
+              known[change.key].set(change.id, sig(change.data));
+            }
+            dispatch({ type: 'REMOTE_CHANGE', change });
+          },
+          (status) => {
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setSync('offline');
+          },
+        );
+        setSync('live');
+      } catch (e) {
+        console.warn('[cura] Supabase unavailable, using this browser only:', e?.message || e);
+        if (!cancelled) setSync('offline');
+      }
+    };
+
+    start();
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
+  // Write changes (only the rows that differ) shortly after each update; writes run one at a time
+  useEffect(() => {
+    if (!supabase || !knownRef.current) return undefined;
+    const t = setTimeout(() => {
+      queueRef.current = queueRef.current
+        .then(async () => {
+          const known = knownRef.current;
+          if (!known) return;
+          setSync('saving');
+          await pushDiff(stateRef.current, known);
+          setSync('live');
+        })
+        .catch((e) => {
+          console.warn('[cura] Could not save to Supabase:', e?.message || e);
+          setSync('offline');
+        });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [state]);
+
   const notify = useCallback((text, tone = 'green') => {
     const id = uid('t');
     setToasts((t) => [...t, { id, text, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
   }, []);
 
-  const value = useMemo(() => ({ state, dispatch, notify, toasts }), [state, notify, toasts]);
+  const value = useMemo(() => ({ state, dispatch, notify, toasts, sync }), [state, notify, toasts, sync]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

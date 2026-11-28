@@ -147,6 +147,12 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
+.pd-demo-note {
+  margin: -12px 0 0;
+  padding: 0 4px;
+  font-size: 0.74rem;
+  color: var(--ink-3);
+}
 .pd-stat {
   position: relative;
   display: flex;
@@ -691,6 +697,7 @@
     min-height: 0;
   }
   .pd-stats { order: 4; }
+  .pd-demo-note { order: 4; }
   .pd-lower { order: 5; }
   .pd-visit-card {
     display: grid;
