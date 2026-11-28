@@ -96,7 +96,7 @@ export default function App() {
       ? ['Care team', CARE_TABS.find((t) => t.id === careTab)?.label]
       : role === 'doctor'
         ? ['Doctor', 'Dashboard']
-        : ['Patient', 'Reminders'];
+        : ['Patient', 'Dashboard'];
 
   return (
     <div className="app">
