@@ -504,9 +504,13 @@
   border-radius: 28px;
   background: var(--pd-card);
   box-shadow: var(--pd-shadow), 0 24px 48px rgba(80, 60, 160, 0.08);
+  /* full viewport height, pinned while the left column scrolls */
   align-self: start;
   position: sticky;
-  top: 76px;
+  top: 24px;
+  height: calc(100vh - 48px);
+  min-height: 560px;
+  overflow: hidden;
 }
 .pd-visit-head {
   display: flex;
@@ -536,6 +540,8 @@
 .pd-status-rescheduled { background: var(--pd-violet-soft); color: var(--pd-violet); }
 
 .pd-visit-card {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   border-radius: 22px;
@@ -564,6 +570,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  flex: 1;
+  min-height: 160px;
   height: 200px;
   margin: 8px 0;
 }
@@ -630,7 +638,8 @@
 .pd-visit-actions {
   display: grid;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: auto;
+  padding-top: 18px;
 }
 .pd-cta {
   display: inline-flex;
@@ -691,6 +700,8 @@
   .pd-visit {
     position: static;
     order: 3;
+    height: auto;
+    min-height: 0;
   }
   .pd-stats { order: 4; }
   .pd-lower { order: 5; }
