@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, CalendarDays, Clock,
+  HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, PhoneCall, CalendarDays, Clock,
   Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
 } from 'lucide-react';
 import { RiWhatsappFill } from '@remixicon/react';
@@ -9,6 +9,7 @@ import { useApp } from '../store/AppContext';
 import { useAuth } from '../auth/AuthProvider';
 import { DOCTORS } from '../data/seed';
 import { patientMeds } from '../lib/medicines';
+import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import './patient.css';
 
@@ -244,6 +245,12 @@ export default function PatientView({ userMenu }) {
                   <span>
                     <i><Clock size={15} /></i>
                     {Math.round((next.duration || 0.5) * 60)} minutes
+                  </span>
+                )}
+                {next && reminderStatus(next) && (
+                  <span>
+                    <i><PhoneCall size={15} /></i>
+                    {next.reminder?.outcome || (reminderStatus(next) === 'scheduled' ? `AI reminder call at ${fmtTime(callAt(next))}` : REMINDER_LABEL[reminderStatus(next)])}
                   </span>
                 )}
               </div>

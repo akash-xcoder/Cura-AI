@@ -1,11 +1,15 @@
 // Browser client for /api/bolna (the server holds the API key).
 import { DROP_OFF_REASONS, todayISO } from './utils';
+import { supabase } from './supabase';
 
 async function api(action, { method = 'GET', body, id } = {}) {
   const qs = new URLSearchParams({ action, ...(id ? { id } : {}) });
+  // the server only accepts calls from signed-in clinic staff
+  const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : null;
+  const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   const res = await fetch(`/api/bolna?${qs}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

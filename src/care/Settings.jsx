@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, MessageCircle, PhoneCall, Stethoscope, Database, RotateCcw, Save, Download, Upload, Minus, Plus } from 'lucide-react';
+import { Building2, MessageCircle, PhoneCall, Radio, Stethoscope, Database, RotateCcw, Save, Download, Upload, Minus, Plus } from 'lucide-react';
 import * as Switch from '@/components/align/switch';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
-import { Btn } from '../components/ui';
+import { Btn, Select } from '../components/ui';
+import { fullName } from '../lib/utils';
+import { REMINDER_LEAD_HOURS } from '../lib/reminders';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge } from '../components/kit';
 import { DOCTORS, DEFAULT_SETTINGS } from '../data/seed';
 import { LANGUAGES, whatsappMessage, reminderSignature } from '../lib/callScript';
@@ -32,6 +34,8 @@ export default function Settings() {
   const [f, setF] = useState(state.settings);
   const fileRef = useRef(null);
   const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
+  const live = { ...DEFAULT_SETTINGS.liveCalls, ...(f.liveCalls || {}) };
+  const setLive = (patch) => setF((prev) => ({ ...prev, liveCalls: { ...DEFAULT_SETTINGS.liveCalls, ...(prev.liveCalls || {}), ...patch } }));
   // Settings are shared: when they change elsewhere (sign-in load, another browser),
   // refresh the form unless it holds unsaved edits
   const seen = useRef(state.settings);
@@ -41,7 +45,8 @@ export default function Settings() {
     setF((cur) => (JSON.stringify(cur) === JSON.stringify(prev) ? state.settings : cur));
   }, [state.settings]);
   const dirty = JSON.stringify(f) !== JSON.stringify(state.settings);
-  const valid = f.clinicName.trim() && f.coordinator.trim();
+  const livePhoneOk = !live.enabled || /^\+\d{8,15}$/.test((live.phone || '').replace(/\s/g, ''));
+  const valid = f.clinicName.trim() && f.coordinator.trim() && livePhoneOk;
   const sample = state.patients[0];
   // How many patients the rule would hand to the AI agent with the value being edited
   const matching = autoCallEligible({ ...state, settings: { ...state.settings, aiCallAfterDays: f.aiCallAfterDays } }).length;
@@ -50,7 +55,7 @@ export default function Settings() {
   const save = (e) => {
     e?.preventDefault();
     if (!valid) return;
-    const patch = { ...f, clinicName: f.clinicName.trim(), coordinator: f.coordinator.trim(), clinicPhone: (f.clinicPhone || '').trim() };
+    const patch = { ...f, clinicName: f.clinicName.trim(), coordinator: f.coordinator.trim(), clinicPhone: (f.clinicPhone || '').trim(), liveCalls: { ...live, phone: (live.phone || '').replace(/\s/g, '') } };
     dispatch({ type: 'SET_SETTINGS', patch });
     setF(patch);
     notify('Settings saved');
@@ -159,6 +164,41 @@ export default function Settings() {
         <Row label="Create a follow-up task after every AI call" hint="The next step lands in Tasks, for example sending a lab upload link" htmlFor="set-tasks">
           <Switch.Root id="set-tasks" checked={f.autoTasks !== false} onCheckedChange={(on) => set({ autoTasks: on })} />
         </Row>
+      </SectionCard>
+
+      <SectionCard
+        title="Live demo calls"
+        description={`AI reminder calls go out ${REMINDER_LEAD_HOURS} hours before each appointment. They are simulated, except for one showcase patient, whose reminders ring this phone for real.`}
+        icon={<SectionIcon icon={Radio} />}
+        flush
+      >
+        <Row label="Place real calls" hint="Off: every reminder call is simulated" htmlFor="set-live">
+          <Switch.Root id="set-live" checked={!!live.enabled} onCheckedChange={(on) => setLive({ enabled: on })} />
+        </Row>
+        <Row label="Showcase patient" hint="Only this patient's reminders become real calls">
+          <Select value={live.patientId || ''} onChange={(e) => setLive({ patientId: e.target.value })} aria-label="Showcase patient">
+            {state.patients.map((p) => (
+              <option key={p.id} value={p.id}>
+                {fullName(p)}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        <Row label="Phone to ring" hint="Include the country code, e.g. +919876543210. Real calls only ever go to this number." htmlFor="set-live-phone">
+          <input
+            id="set-live-phone"
+            type="tel"
+            inputMode="tel"
+            placeholder="+91 98765 43210"
+            value={live.phone || ''}
+            onChange={(e) => setLive({ phone: e.target.value.replace(/[^\d+ ]/g, '') })}
+          />
+        </Row>
+        {live.enabled && !/^\+\d{8,15}$/.test((live.phone || '').replace(/\s/g, '')) && (
+          <p className="small text-red" style={{ margin: '0 16px 12px' }}>
+            Enter the phone number with its country code before saving.
+          </p>
+        )}
       </SectionCard>
 
       <SectionCard

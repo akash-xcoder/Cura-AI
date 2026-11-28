@@ -4,12 +4,20 @@
 //   GET  /api/bolna?action=health          -> account + agent check
 //   POST /api/bolna?action=call            -> { phone, patient } starts an outbound call
 //   GET  /api/bolna?action=status&id=<id>  -> execution status, transcript, extracted data
+//
+// Every request must carry the caller's Supabase session (Authorization: Bearer <access token>) and the
+// caller must be clinic staff (care team or doctor). Calls are only placed to the "live demo" phone
+// number saved in the clinic's settings, so the endpoint can't be used to ring arbitrary numbers.
 
 const BASE = 'https://api.bolna.ai';
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+const fail = (message, status) => Object.assign(new Error(message), { status });
 
 async function bolna(path, init = {}) {
   const key = process.env.BOLNA_API_KEY;
-  if (!key) throw Object.assign(new Error('BOLNA_API_KEY is not set'), { status: 500 });
+  if (!key) throw fail('BOLNA_API_KEY is not set', 500);
   const res = await fetch(BASE + path, {
     ...init,
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...init.headers },
@@ -25,6 +33,29 @@ async function bolna(path, init = {}) {
   return data;
 }
 
+// Who is calling? Verifies the Supabase access token and returns { user, token }.
+async function caller(req) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) throw fail('Supabase is not configured on the server', 500);
+  const auth = req.headers.authorization || req.headers.Authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) throw fail('Sign in to place calls', 401);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw fail('Your session has expired. Sign in again.', 401);
+  const user = await res.json();
+  const role = user?.app_metadata?.role;
+  if (role !== 'care' && role !== 'doctor') throw fail('Only clinic staff can place calls', 403);
+  return { user, token };
+}
+
+// The clinic's live-call settings, read with the caller's own session (RLS applies)
+async function liveCallSettings(token) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/app_settings?id=eq.main&select=data`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+  });
+  const rows = res.ok ? await res.json() : [];
+  return rows?.[0]?.data?.settings?.liveCalls || {};
+}
+
 function readBody(req) {
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
   return new Promise((resolve, reject) => {
@@ -34,7 +65,7 @@ function readBody(req) {
       try {
         resolve(raw ? JSON.parse(raw) : {});
       } catch (e) {
-        reject(Object.assign(new Error('Invalid JSON body'), { status: 400 }));
+        reject(fail('Invalid JSON body', 400));
       }
     });
     req.on('error', reject);
@@ -67,19 +98,27 @@ async function health() {
   return { ok: true, account: { wallet: me.wallet, concurrency: me.concurrency }, agent };
 }
 
-async function startCall(body) {
-  const agentId = body.agentId || process.env.BOLNA_AGENT_ID;
-  if (!agentId) throw Object.assign(new Error('BOLNA_AGENT_ID is not set'), { status: 500 });
+async function startCall(body, token) {
+  const agentId = process.env.BOLNA_AGENT_ID;
+  if (!agentId) throw fail('BOLNA_AGENT_ID is not set', 500);
   const recipient = toE164(body.phone);
-  if (!recipient) throw Object.assign(new Error('Enter a valid phone number, e.g. +919876543210'), { status: 400 });
-  const payload = { agent_id: agentId, recipient_phone_number: recipient, user_data: body.patient || {} };
+  if (!recipient) throw fail('Enter a valid phone number, e.g. +919876543210', 400);
+  const live = await liveCallSettings(token);
+  if (!live.enabled || !live.phone) throw fail('Live demo calls are switched off in Settings', 403);
+  if (toE164(live.phone) !== recipient) throw fail('Real calls can only go to the live demo number set in Settings', 403);
+  const payload = {
+    agent_id: agentId,
+    recipient_phone_number: recipient,
+    user_data: body.patient || {},
+    bypass_call_guardrails: true, // demo: ignore the agent's calling-hours window
+  };
   if (process.env.BOLNA_FROM_NUMBER) payload.from_phone_number = process.env.BOLNA_FROM_NUMBER;
   const r = await bolna('/call', { method: 'POST', body: JSON.stringify(payload) });
   return { executionId: r.execution_id, status: r.status };
 }
 
 async function status(id) {
-  if (!/^[0-9a-f-]{36}$/i.test(id || '')) throw Object.assign(new Error('Invalid execution id'), { status: 400 });
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) throw fail('Invalid execution id', 400);
   const e = await bolna(`/executions/${id}`);
   return {
     id: e.id,
@@ -97,8 +136,9 @@ export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const action = url.searchParams.get('action');
   try {
+    const { token } = await caller(req);
     if (action === 'health' && req.method === 'GET') return send(res, 200, await health());
-    if (action === 'call' && req.method === 'POST') return send(res, 200, await startCall(await readBody(req)));
+    if (action === 'call' && req.method === 'POST') return send(res, 200, await startCall(await readBody(req), token));
     if (action === 'status' && req.method === 'GET') return send(res, 200, await status(url.searchParams.get('id')));
     return send(res, 404, { error: 'Unknown action' });
   } catch (err) {

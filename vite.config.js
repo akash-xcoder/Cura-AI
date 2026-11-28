@@ -18,7 +18,8 @@ function localApi(env) {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'BOLNA_');
+  // the local /api/bolna function needs the Bolna key and the Supabase URL/key (to check who is calling)
+  const env = loadEnv(mode, process.cwd(), ['BOLNA_', 'VITE_SUPABASE_']);
   return {
     plugins: [react(), localApi(env)],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
