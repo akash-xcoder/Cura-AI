@@ -1187,3 +1187,88 @@
   .bk-slot-list { grid-template-columns: repeat(2, 1fr); max-height: none; }
   .bk-split { grid-column: 1 / -1; }
 }
+
+/* ===== Desktop: fit the whole dashboard in one screen, no page scroll ===== */
+@media (min-width: 1025px) and (min-height: 640px) {
+  .app-patient .main {
+    height: 100vh;
+    overflow: hidden;
+  }
+  .pd {
+    height: 100vh;
+    min-height: 0;
+    padding: 24px clamp(20px, 2.2vw, 36px);
+    gap: 18px;
+    overflow: hidden;
+  }
+  .pd-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding-bottom: 60px; /* room for the docked user chip under the left column */
+  }
+  .pd-hello {
+    padding: 0 4px;
+  }
+  .pd-hello h1 {
+    font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  }
+  .pd-hello p {
+    font-size: clamp(1.05rem, 1.7vw, 1.45rem);
+  }
+  .pd-urgent {
+    padding: 10px 16px;
+  }
+  .pd-stats {
+    flex: none;
+  }
+  .pd-stat {
+    min-height: 0;
+    padding: 16px 20px;
+  }
+  .pd-stat > *,
+  .pd-round {
+    flex-shrink: 0;
+  }
+  .pd-spark { height: clamp(40px, 6vh, 56px); margin-top: 8px; margin-bottom: 8px; }
+  .pd-bars { height: clamp(36px, 5.5vh, 52px); margin: 10px 0; }
+  .pd-progress { height: clamp(20px, 3vh, 28px); margin: clamp(12px, 2.4vh, 26px) 0 clamp(10px, 1.6vh, 16px); }
+  .pd-num { font-size: clamp(1.6rem, 3.4vh, 2rem); }
+  .pd-round { width: clamp(44px, 6vh, 56px); height: clamp(44px, 6vh, 56px); }
+  .pd-lower {
+    flex: 1;
+    min-height: 0;
+  }
+  .pd-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pd-panel-head {
+    flex: none;
+    margin-bottom: 14px;
+  }
+  .pd-list,
+  .pd-med-grid {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 2px;
+  }
+  .pd-med-grid {
+    align-content: start;
+  }
+  .pd-med-top {
+    height: clamp(64px, 9vh, 92px);
+  }
+  .pd-visit {
+    position: static;
+    height: 100%;
+    min-height: 0;
+  }
+  .pd-portrait {
+    min-height: 0;
+  }
+}
