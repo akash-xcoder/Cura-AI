@@ -401,13 +401,11 @@ function plainSummary(p) {
   return (map[r] || p.call.summary || 'Your check-in call was logged.') + date;
 }
 
-// Photos live in public/doctors/<first-last>.jpg; until one is added the initials badge shows instead
+// Every doctor uses the same cut-out photo (public/doctors/doctor.webp); if it fails to load, the initials badge shows
 function DoctorPhoto({ name, small }) {
-  const slug = name.replace(/^Dr\.?\s*/i, '').toLowerCase().replace(/[^a-z]+/g, '-');
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [slug]);
   if (failed) return <span className={small ? 'pd-initials pd-initials-sm' : 'pd-initials'}>{initials(name)}</span>;
-  return <img className={small ? 'pd-photo pd-photo-sm' : 'pd-photo'} src={`/doctors/${slug}.jpg`} alt={name} onError={() => setFailed(true)} />;
+  return <img className={small ? 'pd-photo pd-photo-sm' : 'pd-photo'} src="/doctors/doctor.webp" alt={name} onError={() => setFailed(true)} />;
 }
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
