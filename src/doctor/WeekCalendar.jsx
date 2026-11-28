@@ -10,7 +10,7 @@ const STATUSES = ['Scheduled', 'Confirmed', 'Rescheduled', 'Completed', 'Missed'
 
 export default function WeekCalendar({ doctor }) {
   const { state, dispatch, notify } = useApp();
-  const [weekStart, setWeekStart] = useState(startOfWeek(todayISO()));
+  const [weekStart, setWeekStart] = useState(startOfWeek(workWeekAnchor()));
   const [month, setMonth] = useState(() => {
     const d = parseISO(todayISO());
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -110,7 +110,7 @@ export default function WeekCalendar({ doctor }) {
               <button className="icon-btn" aria-label="Previous week" onClick={() => goWeek(addDays(weekStart, -7))}>
                 <ChevronLeft size={16} />
               </button>
-              <Btn variant="ghost" size="sm" onClick={() => goWeek(today)}>
+              <Btn variant="ghost" size="sm" onClick={() => goWeek(workWeekAnchor())}>
                 Today
               </Btn>
               <button className="icon-btn" aria-label="Next week" onClick={() => goWeek(addDays(weekStart, 7))}>
@@ -335,4 +335,10 @@ function layoutDay(list) {
     const group = sorted.filter((b) => overlaps(a, b));
     return { a, lane: group.indexOf(a), lanes: group.length };
   });
+}
+
+// The calendar shows Monday to Saturday; on a Sunday, "this week" means the coming week
+function workWeekAnchor() {
+  const t = todayISO();
+  return new Date(`${t}T00:00`).getDay() === 0 ? addDays(t, 1) : t;
 }

@@ -339,6 +339,8 @@ function makeVitals(p) {
 function ownPatient(user, patients) {
   const meta = user?.user_metadata;
   if (meta?.role !== 'patient') return null;
+  const linked = patients.find((x) => x.userId === user.id); // record created at sign up
+  if (linked) return linked;
   const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
   const name = norm(meta.full_name);
   return (name && patients.find((x) => norm(fullName(x)) === name)) || null;

@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
   const signOut = useCallback(async () => {
     if (!hasSupabase) return;
     // Drop the current page from the URL so the next login uses that user's role landing
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.history.replaceState(null, '', '/login'); // next person to sign in gets their own landing page
     const { error } = await supabase.auth.signOut();
     // Server revoke failed (e.g. offline): still clear the local session so the login page shows
     if (error) await supabase.auth.signOut({ scope: 'local' });

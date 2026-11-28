@@ -5,7 +5,6 @@ import { whatsappMessage, taskForCall, reminderSignature } from '../lib/callScri
 import { supabase } from '../lib/supabase';
 import { loadRemote, pushDiff, subscribe, applyRemote, knownFrom, sig } from '../lib/sync';
 
-const KEY = 'cura-ai-state-v3';
 const VERSION = 4;
 const DEMO_INSIGHTS = 2; // raise to hand saved demos a fresh batch of sample insights once
 const Ctx = createContext(null);
@@ -22,19 +21,6 @@ function migrate(s) {
     activity: s.activity || [],
     settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) },
   };
-}
-
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (s && (s.version === 3 || s.version === VERSION) && Array.isArray(s.patients)) return migrate(s);
-    }
-  } catch (e) {
-    /* storage unavailable — fall back to seed */
-  }
-  return makeSeed();
 }
 
 const ACTIVE_APPT = (a) => a.status !== 'Completed' && a.status !== 'Missed' && a.status !== 'Cancelled';
@@ -396,23 +382,19 @@ function reducer(state, action) {
 }
 
 export function AppProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+  // Clinic data lives only in Supabase. The demo seed is used just to fill an empty database
+  // (or, with no Supabase configured, as in-memory demo data).
+  const [state, dispatch] = useReducer(reducer, undefined, makeSeed);
   const [toasts, setToasts] = useState([]);
   // 'local' (no Supabase configured) | 'connecting' | 'live' | 'saving' | 'offline'
   const [sync, setSync] = useState(supabase ? 'connecting' : 'local');
+  const [ready, setReady] = useState(!supabase); // true once the database has been loaded (or seeded)
+  const [attempt, setAttempt] = useState(0); // bump to retry loading
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const stateRef = useRef(state);
   const knownRef = useRef(null); // what the database holds; null until loaded, and nothing is written before that
   const queueRef = useRef(Promise.resolve());
   stateRef.current = state;
-
-  // localStorage stays as an offline cache
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (e) {
-      /* ignore */
-    }
-  }, [state]);
 
   // Load from Supabase (or seed an empty database), then follow realtime changes.
   // The provider is only mounted while someone is signed in (see the auth gate in App.jsx), and remounts per user.
@@ -427,22 +409,35 @@ export function AppProvider({ children }) {
       setSync('connecting');
       try {
         // never read or seed without a session: an RLS-filtered empty result must not look like an empty database
-        const { data: auth } = await supabase.auth.getSession();
+        let { data: auth } = await supabase.auth.getSession();
         if (!auth.session) {
           if (!cancelled) setSync('offline');
           return;
         }
+        // Sessions started before roles existed carry no role in their token: refresh once to pick it up
+        if (!auth.session.user.app_metadata?.role) {
+          const refreshed = await supabase.auth.refreshSession();
+          if (refreshed.data?.session) auth = refreshed.data;
+        }
+        const role = auth.session.user.app_metadata?.role;
+        const staff = role === 'care' || role === 'doctor';
         const remote = await loadRemote();
         if (cancelled) return;
-        if (remote) {
-          dispatch({ type: 'HYDRATE', data: remote });
-          knownRef.current = knownFrom(migrate({ ...remote, version: VERSION }));
+        if (remote || !staff) {
+          // A patient only sees their own rows, so "nothing visible" never means an empty database
+          const data = remote || { patients: [], appts: [], tasks: [], alerts: [], activity: [] };
+          dispatch({ type: 'HYDRATE', data });
+          knownRef.current = knownFrom(migrate({ ...stateRef.current, ...data, version: VERSION }));
+          if (staff) importLegacyBrowserData(data, dispatch);
+          else dropLegacyBrowserData();
+          setReady(true);
         } else {
-          // empty database: this browser's data becomes the starting point
+          // empty database: the in-memory demo seed becomes the starting point
           const known = knownFrom({ patients: [], appts: [], tasks: [], alerts: [], activity: [] });
           known.settings = null;
           await pushDiff(stateRef.current, known);
           knownRef.current = known;
+          setReady(true);
         }
         if (cancelled) return;
         unsubscribe = subscribe(
@@ -467,7 +462,7 @@ export function AppProvider({ children }) {
         );
         setSync('live');
       } catch (e) {
-        console.warn('[cura] Supabase unavailable, using this browser only:', e?.message || e);
+        console.warn('[cura] Supabase unavailable; changes are not being saved:', e?.message || e);
         if (!cancelled) setSync('offline');
       }
     };
@@ -477,7 +472,7 @@ export function AppProvider({ children }) {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [attempt]);
 
   // Write changes (only the rows that differ) shortly after each update; writes run one at a time
   useEffect(() => {
@@ -505,8 +500,38 @@ export function AppProvider({ children }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3200);
   }, []);
 
-  const value = useMemo(() => ({ state, dispatch, notify, toasts, sync }), [state, notify, toasts, sync]);
+  const value = useMemo(() => ({ state, dispatch, notify, toasts, sync, ready, retry }), [state, notify, toasts, sync, ready, retry]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+// Before the switch to Supabase, data lived in localStorage under this key. On a staff member's first
+// load, patients registered there that the database doesn't have yet are uploaded; then the key is
+// removed so nothing is left in localStorage.
+const LEGACY_KEY = 'cura-ai-state-v3';
+function readLegacy() {
+  try {
+    return JSON.parse(window.localStorage.getItem(LEGACY_KEY) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+function dropLegacyBrowserData() {
+  try {
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch (e) {
+    /* storage blocked: nothing to remove */
+  }
+}
+function importLegacyBrowserData(remote, dispatch) {
+  const legacy = readLegacy();
+  if (legacy && Array.isArray(legacy.patients)) {
+    const have = new Set(remote.patients.map((p) => p.id));
+    // demo patients have ids like p1..p15; anything else was registered by hand
+    const added = legacy.patients.filter((p) => p && p.id && !/^p\d+$/.test(p.id) && !have.has(p.id));
+    for (const patient of added) dispatch({ type: 'ADD_PATIENT', patient });
+    if (added.length) console.info(`[cura] Uploaded ${added.length} patient(s) found in this browser's old local data`);
+  }
+  dropLegacyBrowserData();
 }
 
 export function useApp() {

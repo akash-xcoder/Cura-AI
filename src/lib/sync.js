@@ -21,6 +21,7 @@ export const COLLECTIONS = {
       status: p.status || null,
       due_date: isDate(p.dueDate) ? p.dueDate : null,
       phone: p.phone || null,
+      user_id: p.userId || null, // links a patient record to that patient's login (used by RLS)
       data: p,
     }),
   },

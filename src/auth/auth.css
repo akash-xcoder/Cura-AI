@@ -590,3 +590,15 @@
   background: var(--auth-navy-2) !important;
   box-shadow: 0 8px 20px rgba(28, 30, 84, 0.22);
 }
+
+/* Chrome paints autofilled fields light blue; keep them white like the rest of the field */
+.auth .auth-form input:-webkit-autofill,
+.auth .auth-form input:-webkit-autofill:hover,
+.auth .auth-form input:-webkit-autofill:focus,
+.auth .auth-form input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+  -webkit-text-fill-color: #14162b !important;
+  caret-color: #14162b;
+  transition: background-color 9999s ease-out 0s;
+}

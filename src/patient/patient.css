@@ -434,7 +434,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 92px;
+  height: 124px;
   margin-bottom: 10px;
   border-radius: 18px;
   background: var(--pd-soft);
@@ -1282,7 +1282,7 @@
     align-content: start;
   }
   .pd-med-top {
-    height: clamp(64px, 9vh, 92px);
+    height: clamp(96px, 14vh, 128px);
   }
   /* right column becomes a flush sidebar: no outer padding, square corners, full height */
   .pd {
@@ -1344,4 +1344,10 @@
   top: 8px;
   right: 10px;
   font-size: 0.85rem;
+}
+
+/* keep the medicine picture tile at its full height; the panel scrolls instead of squashing it */
+.pd-med,
+.pd-med-top {
+  flex-shrink: 0;
 }
