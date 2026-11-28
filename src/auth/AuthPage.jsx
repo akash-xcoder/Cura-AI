@@ -1,17 +1,24 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Users, Stethoscope, HeartPulse, Loader2, MailCheck, ArrowLeft, Mail, Lock, User, PhoneCall, MessageCircle, AlertTriangle, Pill, Bot, Quote } from 'lucide-react';
-import * as Input from '@/components/align/input';
-import * as Label from '@/components/align/label';
-import * as Button from '@/components/align/button';
-import * as LinkButton from '@/components/align/link-button';
-import * as SegmentedControl from '@/components/align/segmented-control';
+import { Loader2, ArrowLeft, Eye, EyeOff, Users, Stethoscope, HeartPulse } from 'lucide-react';
+import { RiErrorWarningLine, RiMailSendLine } from '@remixicon/react';
 import { useAuth } from './AuthProvider';
 import './auth.css';
+
+// Login and sign up, in the same layout and colours as the attendance app's auth pages
+// (white page, ribbon background, centred card with a frosted footer strip), wired to Supabase Auth.
 
 const ROLE_OPTIONS = [
   { id: 'care', label: 'Care team', icon: Users },
   { id: 'doctor', label: 'Doctor', icon: Stethoscope },
   { id: 'patient', label: 'Patient', icon: HeartPulse },
+];
+
+// Showcase accounts (example.com addresses, demo data only). The buttons fill the form; they don't sign in.
+const DEMO_PASSWORD = 'CuraDemo@2026';
+const DEMO_ACCOUNTS = [
+  { label: 'Care team', who: 'Neha Kapoor', email: 'care.team@example.com', icon: Users },
+  { label: 'Doctor', who: 'Dr. Priya Sharma', email: 'priya.sharma@example.com', icon: Stethoscope },
+  { label: 'Patient', who: 'Ramesh Kumar', email: 'ramesh.kumar@example.com', icon: HeartPulse },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,11 +32,11 @@ function friendly(err) {
   return msg;
 }
 
-export function Logo({ size = 36 }) {
+export function Logo({ size = 26 }) {
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--brand)" />
-      <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="8" fill="#675dff" />
+      <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -44,59 +51,50 @@ export default function AuthPage() {
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [fieldErr, setFieldErr] = useState({});
-  const [notice, setNotice] = useState(null); // { title, body }
+  const [notice, setNotice] = useState(null); // { title, body, back }
 
   const switchMode = (m) => {
     setMode(m);
+    setError('');
+    setNotice(null);
+    setShowPw(false);
     // the address bar shows /login or /signup
     const path = m === 'signup' ? '/signup' : '/login';
     if (window.location.pathname !== path) window.history.replaceState(null, '', path);
-    setError('');
-    setFieldErr({});
-    setNotice(null);
-    setShowPw(false);
-  };
-
-  const validate = () => {
-    const e = {};
-    if (mode === 'signup' && !fullName.trim()) e.fullName = 'Enter your full name';
-    if (mode !== 'recover') {
-      if (!email.trim()) e.email = 'Enter your email';
-      else if (!EMAIL_RE.test(email.trim())) e.email = 'Enter a valid email address';
-    }
-    if (mode !== 'forgot') {
-      if (!password) e.password = 'Enter your password';
-      else if ((mode === 'signup' || mode === 'recover') && password.length < 6) e.password = 'Use at least 6 characters';
-    }
-    setFieldErr(e);
-    return Object.keys(e).length === 0;
   };
 
   const submit = async (ev) => {
     ev.preventDefault();
     setError('');
-    setNotice(null);
-    if (!validate()) return;
+    // Read from the form: Chrome autofill fills the inputs without firing onChange
+    const fd = new FormData(ev.currentTarget);
+    const em = String(fd.get('email') ?? email).trim();
+    const pw = String(fd.get('password') ?? password);
+    const name = String(fd.get('name') ?? fullName).trim();
+
+    if (mode === 'signup' && !name) return setError('Enter your full name.');
+    if (mode !== 'recover' && !em) return setError(mode === 'forgot' ? 'Enter your email address.' : 'Enter your email and password.');
+    if (mode !== 'recover' && !EMAIL_RE.test(em)) return setError('Enter a valid email address.');
+    if (mode !== 'forgot' && !pw) return setError('Enter your password.');
+    if ((mode === 'signup' || mode === 'recover') && pw.length < 6) return setError('Use at least 6 characters for your password.');
+
     setBusy(true);
     try {
       if (mode === 'login') {
-        await signIn(email, password);
+        await signIn(em, pw);
       } else if (mode === 'signup') {
-        const data = await signUp({ email, password, fullName, role });
+        const data = await signUp({ email: em, password: pw, fullName: name, role });
         // With email confirmation on, an existing address comes back as a user with no identities
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           setError('An account with this email already exists. Sign in instead.');
         } else if (!data.session) {
-          setNotice({ title: 'Check your inbox', body: `We sent a confirmation link to ${email.trim()}. Confirm your email, then log in.` });
-          setPassword('');
-          setMode('login');
+          setNotice({ title: 'Confirm your email', body: <>We sent a confirmation link to <strong>{em}</strong>. Open it to activate your account, then sign in.</>, back: 'Back to sign in' });
         }
       } else if (mode === 'forgot') {
-        await resetPassword(email);
-        setNotice({ title: 'Reset link sent', body: `If an account exists for ${email.trim()}, a password reset link is on its way.` });
+        await resetPassword(em);
+        setNotice({ title: 'Check your email', body: <>If an account exists for <strong>{em}</strong>, a password reset link is on its way.</>, back: 'Back to sign in' });
       } else if (mode === 'recover') {
-        await updatePassword(password);
+        await updatePassword(pw);
       }
     } catch (err) {
       setError(friendly(err));
@@ -105,188 +103,217 @@ export default function AuthPage() {
     }
   };
 
-  const titles = {
-    login: ['Welcome Back!', 'Sign in to your Cura AI workspace and pick up where your care team left off.'],
-    signup: ['Create your account', 'Set up Cura AI in under a minute and start following up with every patient.'],
-    forgot: ['Reset your password', 'Enter your email and we will send you a reset link.'],
-    recover: ['Choose a new password', 'Pick a new password for your account.'],
-  };
-  const submitLabel = { login: 'Sign In', signup: 'Create account', forgot: 'Send reset link', recover: 'Save new password' }[mode];
+  const footer =
+    mode === 'login' ? (
+      <>
+        Don&rsquo;t have an account?{' '}
+        <button type="button" className="auth-link" onClick={() => switchMode('signup')}>
+          Sign up
+        </button>
+      </>
+    ) : mode === 'signup' ? (
+      <>
+        Have an account?{' '}
+        <button type="button" className="auth-link" onClick={() => switchMode('login')}>
+          Sign in
+        </button>
+      </>
+    ) : mode === 'forgot' ? (
+      <>
+        Remembered it?{' '}
+        <button type="button" className="auth-link" onClick={() => switchMode('login')}>
+          Back to sign in
+        </button>
+      </>
+    ) : null;
 
   return (
-    <div className="auth">
-      <div className="auth-shell">
-        <section className="auth-form-side">
-          <header className="auth-brand">
-            <Logo size={34} />
-            <strong>Cura AI</strong>
-          </header>
+    <div className="auth-page">
+      <div className="auth-bg" aria-hidden="true" />
 
-          <div className="auth-card">
-            {mode === 'forgot' && (
-              <LinkButton.Root type="button" variant="gray" size="medium" className="auth-back" onClick={() => switchMode('login')}>
-                <LinkButton.Icon as={ArrowLeft} /> Back to sign in
-              </LinkButton.Root>
-            )}
-
-            <h1>{titles[mode][0]}</h1>
-            <p className="auth-sub">{titles[mode][1]}</p>
-
-            {notice && (
-              <div className="auth-notice" role="status">
-                <MailCheck size={20} />
-                <div>
-                  <b>{notice.title}</b>
-                  <span>{notice.body}</span>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={submit} noValidate className="auth-form">
-              {mode === 'signup' && (
-                <Field label="Full name" error={fieldErr.fullName} id="auth-name">
-                  <Input.Root hasError={!!fieldErr.fullName}>
-                    <Input.Wrapper>
-                      <Input.Icon as={User} />
-                      <Input.Input id="auth-name" type="text" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Enter your full name" />
-                    </Input.Wrapper>
-                  </Input.Root>
-                </Field>
-              )}
-              {mode !== 'recover' && (
-                <Field label="Email" error={fieldErr.email} id="auth-email">
-                  <Input.Root hasError={!!fieldErr.email}>
-                    <Input.Wrapper>
-                      <Input.Icon as={Mail} />
-                      <Input.Input id="auth-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" />
-                    </Input.Wrapper>
-                  </Input.Root>
-                </Field>
-              )}
-              {mode !== 'forgot' && (
-                <Field
-                  label={mode === 'recover' ? 'New password' : 'Password'}
-                  error={fieldErr.password}
-                  id="auth-password"
-                  hint={(mode === 'signup' || mode === 'recover') && !fieldErr.password ? 'At least 6 characters' : null}
-                  below={
-                    mode === 'login' && (
-                      <LinkButton.Root type="button" variant="primary" size="small" onClick={() => switchMode('forgot')}>
-                        Forgot Password?
-                      </LinkButton.Root>
-                    )
-                  }
-                >
-                  <Input.Root hasError={!!fieldErr.password}>
-                    <Input.Wrapper>
-                      <Input.Icon as={Lock} />
-                      <Input.Input
-                        id="auth-password"
-                        type={showPw ? 'text' : 'password'}
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={mode === 'login' ? 'Enter your password' : 'Create a password'}
-                      />
-                      <button type="button" className="auth-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
-                        {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </Input.Wrapper>
-                  </Input.Root>
-                </Field>
-              )}
-
-              {mode === 'signup' && (
-                <div className="auth-field">
-                  <Label.Root>I am a…</Label.Root>
-                  <SegmentedControl.Root value={role} onValueChange={setRole}>
-                    <SegmentedControl.List>
-                      {ROLE_OPTIONS.map((r) => (
-                        <SegmentedControl.Trigger key={r.id} value={r.id}>
-                          <r.icon size={15} /> {r.label}
-                        </SegmentedControl.Trigger>
-                      ))}
-                    </SegmentedControl.List>
-                  </SegmentedControl.Root>
-                </div>
-              )}
-
-              {error && (
-                <p className="auth-error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <Button.Root type="submit" variant="primary" mode="filled" size="medium" className="auth-submit" disabled={busy} aria-busy={busy}>
-                {busy && <Button.Icon as={Loader2} className="auth-spin" />}
-                {busy ? 'Please wait…' : submitLabel}
-              </Button.Root>
-            </form>
-
-            {mode === 'login' && (
-              <p className="auth-switch">
-                Don&rsquo;t have an Account?{' '}
-                <LinkButton.Root type="button" variant="primary" size="medium" onClick={() => switchMode('signup')}>
-                  Sign Up
-                </LinkButton.Root>
-              </p>
-            )}
-            {mode === 'signup' && (
-              <p className="auth-switch">
-                Already have an Account?{' '}
-                <LinkButton.Root type="button" variant="primary" size="medium" onClick={() => switchMode('login')}>
-                  Sign In
-                </LinkButton.Root>
-              </p>
-            )}
-          </div>
-        </section>
-
-        <aside className="auth-panel" aria-hidden="true">
-          <div className="auth-panel-copy">
-            <h2>Bring every patient back for care</h2>
-            <figure className="auth-quote">
-              <Quote size={26} className="auth-quote-mark" />
-              <blockquote>“Namaste, this is the Cura care assistant calling for your doctor. Your follow-up is due this week. Shall I book a time that suits you?”</blockquote>
-              <figcaption>
-                <span className="auth-quote-ava">
-                  <Bot size={20} />
-                </span>
-                <span>
-                  <b>Cura AI voice agent</b>
-                  <small>Sample follow-up call</small>
-                </span>
-              </figcaption>
-            </figure>
-          </div>
-          <div className="auth-panel-foot">
-            <div className="auth-panel-label">
-              <span>Built for clinic teams</span>
-            </div>
-            <ul className="auth-chips">
-              <li><PhoneCall size={16} /> AI voice check-ins</li>
-              <li><MessageCircle size={16} /> WhatsApp reminders</li>
-              <li><AlertTriangle size={16} /> Red-flag alerts</li>
-              <li><Pill size={16} /> Doctor prescriptions</li>
-            </ul>
-          </div>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, id, error, hint, below, children }) {
-  return (
-    <div className={`auth-field ${error ? 'has-error' : ''}`}>
-      <Label.Root htmlFor={id}>{label}</Label.Root>
-      {children}
-      {(error || hint || below) && (
-        <div className="auth-field-foot">
-          {error ? <small className="auth-field-error">{error}</small> : hint ? <small className="auth-hint">{hint}</small> : <span />}
-          {below}
+      <header className="auth-header">
+        <div className="auth-header-inner">
+          <a
+            href="/login"
+            className="auth-brand"
+            aria-label="Cura AI home"
+            onClick={(e) => {
+              e.preventDefault();
+              switchMode('login');
+            }}
+          >
+            <Logo />
+            Cura AI
+          </a>
         </div>
-      )}
+      </header>
+
+      <div className="auth-container">
+        <main className="auth-card">
+          <div className="auth-card-body">
+            {notice ? (
+              <div className="auth-notice">
+                <div className="auth-notice-icon">
+                  <RiMailSendLine size={22} />
+                </div>
+                <h1 className="auth-title" style={{ marginBottom: 8 }}>
+                  {notice.title}
+                </h1>
+                <p className="auth-notice-text">{notice.body}</p>
+                <button type="button" className="auth-secondary" onClick={() => switchMode('login')}>
+                  {notice.back}
+                </button>
+              </div>
+            ) : (
+              <>
+                {mode === 'forgot' && (
+                  <button type="button" className="auth-link auth-back" onClick={() => switchMode('login')}>
+                    <ArrowLeft size={15} /> Back to sign in
+                  </button>
+                )}
+                <h1 className="auth-title">
+                  {{ login: 'Sign in to your account', signup: 'Create your account', forgot: 'Reset your password', recover: 'Choose a new password' }[mode]}
+                </h1>
+                {mode === 'signup' && <p className="auth-subtitle">Follow up with every patient, from the care team desk to the doctor&rsquo;s calendar.</p>}
+                {mode === 'forgot' && <p className="auth-subtitle">Enter your email and we&rsquo;ll send you a link to reset your password.</p>}
+
+                <form onSubmit={submit} className="auth-form auth-stagger" noValidate key={mode}>
+                  {mode === 'signup' && (
+                    <div className="auth-field">
+                      <div className="auth-label-row">
+                        <label htmlFor="auth-name" className="auth-label">
+                          Full name
+                        </label>
+                      </div>
+                      <input id="auth-name" name="name" type="text" autoFocus autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="auth-input" />
+                    </div>
+                  )}
+
+                  {mode !== 'recover' && (
+                    <div className="auth-field">
+                      <div className="auth-label-row">
+                        <label htmlFor="auth-email" className="auth-label">
+                          Email
+                        </label>
+                      </div>
+                      <input
+                        id="auth-email"
+                        name="email"
+                        type="email"
+                        autoFocus={mode !== 'signup'}
+                        autoComplete="email"
+                        inputMode="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="auth-input"
+                      />
+                    </div>
+                  )}
+
+                  {mode !== 'forgot' && (
+                    <div className="auth-field">
+                      <div className="auth-label-row">
+                        <label htmlFor="auth-password" className="auth-label">
+                          {mode === 'recover' ? 'New password' : 'Password'}
+                        </label>
+                        {mode === 'login' ? (
+                          <button type="button" className="auth-link" onClick={() => switchMode('forgot')}>
+                            Forgot your password?
+                          </button>
+                        ) : (
+                          <span className="auth-label" style={{ fontWeight: 400, color: '#687385' }}>
+                            6+ characters
+                          </span>
+                        )}
+                      </div>
+                      <div className="auth-pw">
+                        <input
+                          id="auth-password"
+                          name="password"
+                          type={showPw ? 'text' : 'password'}
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="auth-input"
+                          aria-invalid={error && !busy && password ? true : undefined}
+                        />
+                        <button type="button" className="auth-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
+                          {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {mode === 'signup' && (
+                    <fieldset className="auth-roles">
+                      <legend>I am a…</legend>
+                      <div className="auth-role-grid">
+                        {ROLE_OPTIONS.map((r) => (
+                          <label key={r.id} className={`auth-role ${role === r.id ? 'on' : ''}`}>
+                            <input type="radio" name="role" value={r.id} checked={role === r.id} onChange={() => setRole(r.id)} />
+                            <r.icon size={16} />
+                            {r.label}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {error ? (
+                    <div className="auth-error" role="alert">
+                      <RiErrorWarningLine size={18} style={{ flex: 'none', marginTop: 1 }} />
+                      <span>{error}</span>
+                    </div>
+                  ) : null}
+
+                  <button type="submit" className="auth-primary" disabled={busy}>
+                    {busy ? <span className="auth-spinner" aria-hidden /> : null}
+                    {busy
+                      ? { login: 'Signing in…', signup: 'Creating account…', forgot: 'Sending link…', recover: 'Saving…' }[mode]
+                      : { login: 'Sign in', signup: 'Create account', forgot: 'Send reset link', recover: 'Save new password' }[mode]}
+                  </button>
+
+                  {mode === 'login' && (
+                    <>
+                      <div className="auth-divider">Or try a demo account</div>
+                      <div className="auth-demo-grid">
+                        {DEMO_ACCOUNTS.map((d) => (
+                          <button
+                            key={d.email}
+                            type="button"
+                            className="auth-secondary"
+                            onClick={() => {
+                              setEmail(d.email);
+                              setPassword(DEMO_PASSWORD);
+                              setError('');
+                            }}
+                          >
+                            <span className="auth-demo-ico">
+                              <d.icon size={17} />
+                            </span>
+                            <span className="auth-demo-text">
+                              {d.label}
+                              <small>{d.who}</small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </form>
+              </>
+            )}
+          </div>
+          {footer && !notice ? <div className="auth-card-footer">{footer}</div> : null}
+        </main>
+
+        <footer className="auth-footer">
+          <span>&copy; Cura AI</span>
+          <a href="#privacy" onClick={(e) => e.preventDefault()}>
+            Privacy &amp; terms
+          </a>
+        </footer>
+      </div>
     </div>
   );
 }

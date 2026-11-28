@@ -42,7 +42,8 @@ function upsertAppt(state, p, date, start, status, type) {
   const today = todayISO();
   const existing = state.appts.find((a) => a.patientId === p.id && ACTIVE_APPT(a) && a.date >= today);
   if (existing) {
-    return state.appts.map((a) => (a.id === existing.id ? { ...a, date, start, status } : a));
+    // a moved appointment gets a fresh reminder call for its new time
+    return state.appts.map((a) => (a.id === existing.id ? { ...a, date, start, status, reminder: a.date === date && a.start === start ? a.reminder : null } : a));
   }
   return [
     ...state.appts,
@@ -170,7 +171,7 @@ function base(state, action) {
       const moved = appt.date !== action.date || appt.start !== action.start;
       let status = action.status;
       if (moved && status === appt.status && status !== 'Completed') status = 'Rescheduled';
-      let s = { ...state, appts: state.appts.map((a) => (a.id === appt.id ? { ...a, date: action.date, start: action.start, status } : a)) };
+      let s = { ...state, appts: state.appts.map((a) => (a.id === appt.id ? { ...a, date: action.date, start: action.start, status, reminder: moved ? null : a.reminder } : a)) };
       s = updatePatient(s, appt.patientId, (p) => {
         if (status === 'Completed') return addTimeline({ ...p, status: 'Returned' }, 'Returned to care — visit completed', 'visit', action.date);
         if (status === 'Missed') return addTimeline({ ...p, status: 'Overdue', gapType: p.gapType === 'Pending Lab' ? p.gapType : 'Missed Appointment' }, 'Appointment missed', 'overdue', action.date);
@@ -267,6 +268,29 @@ function base(state, action) {
         return { ...p, medsTaken: Object.fromEntries(kept) };
       });
 
+    // AI reminder call before an appointment: progress and outcome are stored on the appointment
+    case 'SET_REMINDER': {
+      const appt = state.appts.find((a) => a.id === action.apptId);
+      if (!appt) return state;
+      const reminder = { ...(appt.reminder || {}), ...action.reminder };
+      let s = { ...state, appts: state.appts.map((a) => (a.id === appt.id ? { ...a, reminder } : a)) };
+      const final = reminder.status === 'done' || reminder.status === 'no-answer' || reminder.status === 'failed';
+      if (!final || appt.reminder?.status === reminder.status) return s;
+      const p = s.patients.find((x) => x.id === appt.patientId);
+      if (!p) return s;
+      if (reminder.outcome === 'Confirmed') {
+        s = { ...s, appts: s.appts.map((a) => (a.id === appt.id ? { ...a, status: 'Confirmed' } : a)) };
+        s = updatePatient(s, p.id, (x) => addTimeline({ ...x, status: 'Confirmed' }, 'Confirmed the visit on the AI reminder call', 'call'));
+      } else {
+        s = updatePatient(s, p.id, (x) => addTimeline(x, `AI reminder call: ${(reminder.outcome || reminder.status).toLowerCase()}`, 'call'));
+        if (state.settings.autoTasks !== false) {
+          const text = reminder.outcome === 'Asked to reschedule' ? `Call ${fullName(p)} to move their ${fmtDate(appt.date)} visit` : `Reach ${fullName(p)} about their ${fmtDate(appt.date)}, ${fmtHour(appt.start)} visit (reminder call ${reminder.status === 'failed' ? 'failed' : 'not answered'})`;
+          s = { ...s, tasks: [newTask({ text, due: todayISO(), patientId: p.id, source: 'AI reminder call' }), ...s.tasks] };
+        }
+      }
+      return s;
+    }
+
     case 'ACK_ALERT':
       return { ...state, alerts: state.alerts.map((a) => (a.id === action.id ? { ...a, ack: true } : a)) };
 
@@ -361,6 +385,12 @@ function describe(action, prev, next) {
     }
     case 'REQUEST_CALLBACK':
       return ['Patient', `${name(id)} asked for a call back from the patient app`, id];
+    case 'SET_REMINDER': {
+      const r = action.reminder || {};
+      if (!['done', 'no-answer', 'failed'].includes(r.status)) return null;
+      const appt = next.appts.find((a) => a.id === action.apptId);
+      return appt ? ['AI agent', `${r.live ? 'Real' : 'Simulated'} reminder call to ${name(appt.patientId)}: ${(r.outcome || r.status).toLowerCase()}`, appt.patientId] : null;
+    }
     case 'SET_MEDICINES':
       return ['Doctor', action.note ? `${action.note} for ${name(id)}` : `Updated medicines for ${name(id)}`, id];
     case 'SET_SETTINGS':

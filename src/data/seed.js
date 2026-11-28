@@ -9,6 +9,8 @@ export const DEFAULT_SETTINGS = {
   clinicPhone: '+91 11 4000 1234', // demo front-desk number
   signReminders: true, // end WhatsApp reminders with the clinic name and number
   autoTasks: true, // every AI call leaves a follow-up task for the care team
+  // Real AI reminder calls go only to this showcase patient, at this number (set by the clinic in Settings)
+  liveCalls: { enabled: false, patientId: 'p1', phone: '' },
 };
 
 export const DOCTORS = [
