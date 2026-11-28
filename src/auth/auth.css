@@ -701,26 +701,3 @@
   }
 }
 
-/* Demo account buttons: icon on the left, name and person stacked on the right */
-.auth-demo-grid .auth-secondary {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  text-align: left;
-}
-.auth-demo-ico {
-  flex: none;
-  margin-bottom: 0;
-}
-.auth-demo-text {
-  display: grid;
-  min-width: 0;
-  line-height: 1.25;
-}
-.auth-demo-text small {
-  margin-left: 0 !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

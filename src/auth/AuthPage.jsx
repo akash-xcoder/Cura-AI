@@ -291,10 +291,8 @@ export default function AuthPage() {
                             <span className="auth-demo-ico">
                               <d.icon size={17} />
                             </span>
-                            <span className="auth-demo-text">
-                              {d.label}
-                              <small>{d.who}</small>
-                            </span>
+                            {d.label}
+                            <small>{d.who}</small>
                           </button>
                         ))}
                       </div>
