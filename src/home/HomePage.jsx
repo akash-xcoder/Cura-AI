@@ -1,4 +1,4 @@
-import { CalendarX2, FlaskConical, CalendarClock, MessageCircle, PhoneCall, ShieldCheck, Plus } from 'lucide-react';
+import { ShieldCheck, Plus } from 'lucide-react';
 import './home.css';
 
 // Public homepage shown to signed-out visitors at "/". Log in / Sign up hand off to the auth screens.
@@ -72,13 +72,6 @@ export default function HomePage({ onLogin, onSignup }) {
           </div>
         </section>
 
-        <section className="home-strip" aria-label="What Cura AI covers">
-          <span><CalendarX2 size={20} /> Missed appointments</span>
-          <span><FlaskConical size={20} /> Pending lab tests</span>
-          <span><CalendarClock size={20} /> Overdue follow-ups</span>
-          <span><MessageCircle size={20} /> WhatsApp reminders</span>
-          <span><PhoneCall size={20} /> AI voice calls</span>
-        </section>
 
       </main>
 
