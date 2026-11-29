@@ -4,6 +4,7 @@ import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
 import { whatsappMessage, reminderSignature, LANGUAGES } from '../lib/callScript';
 import { fullName, addDays, todayISO, fmtHour, fmtDate, TIME_SLOTS } from '../lib/utils';
+import { isLiveWhatsApp, sendWhatsAppText } from '../lib/whatsapp';
 
 export default function WhatsAppModal({ id, onClose }) {
   const { state, dispatch, notify } = useApp();
@@ -15,7 +16,10 @@ export default function WhatsAppModal({ id, onClose }) {
   const [done, setDone] = useState(null);
   const [lang, setLang] = useState(state.settings.language);
   const [sentText, setSentText] = useState(null); // frozen copy of what was delivered
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   if (!p) return null;
+  const live = isLiveWhatsApp(state.settings, p); // real WhatsApp to the live demo number, simulated otherwise
 
   const draft = sentText ?? whatsappMessage(p, lang, reminderSignature(state.settings));
   const reply = (r) => {
@@ -52,7 +56,7 @@ export default function WhatsAppModal({ id, onClose }) {
         <div className="wa-thread">
           <div className="wa-bubble out">
             <p>{draft}</p>
-            <small>{sent ? 'Delivered ✓✓' : 'Draft'}</small>
+            <small>{sent ? (live ? 'Sent on WhatsApp ✓' : 'Delivered ✓✓ (simulated)') : 'Draft'}</small>
           </div>
           {done && !done.startsWith('No reply') && (
             <div className="wa-bubble in">
@@ -77,16 +81,36 @@ export default function WhatsAppModal({ id, onClose }) {
       )}
 
       {!sent && (
+        <p className={`small ${live ? 'wa-live-note' : 'muted'}`}>
+          {live ? `Real message: this goes to ${p.phone} on WhatsApp.` : 'Simulated: only the live demo number in Settings gets real WhatsApp messages.'}
+        </p>
+      )}
+      {error && <div className="banner banner-red">{error}</div>}
+
+      {!sent && (
         <Btn
           variant="wa" block
-          onClick={() => {
+          disabled={sending}
+          onClick={async () => {
+            setError('');
+            if (live) {
+              setSending(true);
+              try {
+                await sendWhatsAppText(p.phone, draft);
+              } catch (e) {
+                setError(`Not sent: ${e.message}`);
+                setSending(false);
+                return;
+              }
+              setSending(false);
+            }
             setSentText(draft);
             dispatch({ type: 'SEND_WHATSAPP', id, lang });
             setSent(true);
-            notify(`Reminder sent to ${p.firstName}`);
+            notify(live ? `WhatsApp sent to ${p.firstName}` : `Reminder sent to ${p.firstName} (simulated)`);
           }}
         >
-          <Send size={16} /> Send reminder
+          <Send size={16} /> {sending ? 'Sending…' : live ? 'Send on WhatsApp' : 'Send reminder'}
         </Btn>
       )}
 
