@@ -21,7 +21,11 @@ function localApi(env) {
 
 export default defineConfig(({ mode }) => {
   // the local api functions need the Bolna / WhatsApp keys and the Supabase URL/key (to check who is calling)
-  const env = loadEnv(mode, process.cwd(), ['BOLNA_', 'WHATSAPP_', 'VITE_SUPABASE_']);
+  const prefixes = ['BOLNA_', 'WHATSAPP_', 'VITE_SUPABASE_'];
+  // .env is the source of truth: drop values copied into process.env by an earlier start, otherwise
+  // loadEnv keeps those stale copies and a key added to .env later never reaches the api functions
+  for (const k of Object.keys(process.env)) if (prefixes.some((p) => k.startsWith(p))) delete process.env[k];
+  const env = loadEnv(mode, process.cwd(), prefixes);
   return {
     plugins: [react(), localApi(env)],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
