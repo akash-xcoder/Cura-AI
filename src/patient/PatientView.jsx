@@ -434,6 +434,7 @@ function BookingModal({ p, specialty, onClose }) {
     return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   });
   const [slot, setSlot] = useState(null);
+  const [exact, setExact] = useState(''); // "HH:MM" typed into the exact-time field
 
   const m = new Date(month);
   const lead = (m.getDay() + 6) % 7; // Monday-first grid
@@ -447,6 +448,22 @@ function BookingModal({ p, specialty, onClose }) {
   const docPatients = new Set(state.patients.filter((x) => x.doctor === p.doctor).map((x) => x.id));
   const busy = state.appts.filter((a) => a.date === date && docPatients.has(a.patientId) && !['Cancelled', 'Missed'].includes(a.status));
   const free = TIME_SLOTS.filter((s) => !busy.some((a) => s >= a.start && s < a.start + (a.duration || 0.5)));
+
+  // Any time to the minute, as fractional hours (10:15 -> 10.25), checked against clinic hours
+  // (a 30 min visit starting 9:00 AM to 4:30 PM) and the doctor's existing bookings
+  const VISIT = 0.5;
+  const exactHours = /^\d{2}:\d{2}$/.test(exact) ? Number(exact.slice(0, 2)) + Number(exact.slice(3)) / 60 : null;
+  const exactError =
+    exactHours == null
+      ? ''
+      : exactHours < 9 || exactHours > 16.5
+        ? 'The clinic takes visits from 9:00 AM to 4:30 PM.'
+        : busy.some((a) => exactHours < a.start + (a.duration || VISIT) && a.start < exactHours + VISIT)
+          ? `${p.doctor} is busy then. Try another time.`
+          : '';
+  const pickExact = () => {
+    if (exactHours != null && !exactError) setSlot(exactHours);
+  };
 
   const book = () => {
     dispatch({ type: 'RESCHEDULE', id: p.id, date, start: slot, source: 'patient app' });
@@ -489,6 +506,7 @@ function BookingModal({ p, specialty, onClose }) {
                   onClick={() => {
                     setDate(d);
                     setSlot(null);
+                    setExact('');
                   }}
                   aria-label={longDay(d)}
                   aria-pressed={d === date}
@@ -505,6 +523,31 @@ function BookingModal({ p, specialty, onClose }) {
 
         <section className="bk-slots">
           <h5>{longDay(date)}</h5>
+          <div className="bk-exact">
+            <label htmlFor="bk-exact-time">Pick an exact time</label>
+            <div className="bk-exact-row">
+              <input
+                id="bk-exact-time"
+                type="time"
+                step="60"
+                min="09:00"
+                max="16:30"
+                value={exact}
+                onChange={(e) => {
+                  setExact(e.target.value);
+                  setSlot(null);
+                }}
+                aria-invalid={exactError ? true : undefined}
+              />
+              {slot != null && slot === exactHours ? (
+                <button type="button" className="bk-exact-go confirm" onClick={book}>Confirm</button>
+              ) : (
+                <button type="button" className="bk-exact-go" disabled={exactHours == null || !!exactError} onClick={pickExact}>Select</button>
+              )}
+            </div>
+            {exactError && <small className="bk-exact-err">{exactError}</small>}
+            <span className="bk-exact-or">or choose a slot</span>
+          </div>
           <div className="bk-slot-list" key={date}>
             {free.length === 0 && <p className="bk-empty">No free times on this day. Try another date.</p>}
             {free.map((s) =>
@@ -514,7 +557,7 @@ function BookingModal({ p, specialty, onClose }) {
                   <button onClick={book}>Confirm</button>
                 </div>
               ) : (
-                <button key={s} className="bk-slot" onClick={() => setSlot(s)}>
+                <button key={s} className="bk-slot" onClick={() => { setSlot(s); setExact(''); }}>
                   {fmtHour(s)}
                 </button>
               ),

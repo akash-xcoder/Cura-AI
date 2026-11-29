@@ -1392,3 +1392,67 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Booking: exact time to the minute, above the half-hour slots */
+.bk-exact {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.bk-exact label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-2, #414552);
+}
+.bk-exact-row {
+  display: flex;
+  gap: 8px;
+}
+.bk-exact-row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #c9c4ff;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink, #1a1f36);
+  font: inherit;
+  font-weight: 600;
+}
+.bk-exact-row input:focus {
+  outline: 2px solid rgba(103, 93, 255, 0.35);
+  outline-offset: 1px;
+}
+.bk-exact-row input[aria-invalid='true'] {
+  border-color: #e5484d;
+}
+.bk-exact-go {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #675dff;
+  border-radius: 10px;
+  background: #fff;
+  color: #675dff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bk-exact-go.confirm {
+  background: #675dff;
+  color: #fff;
+}
+.bk-exact-go:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.bk-exact-err {
+  color: #c62a2f;
+  font-size: 0.8rem;
+}
+.bk-exact-or {
+  margin-top: 6px;
+  color: var(--ink-3, #687385);
+  font-size: 0.78rem;
+  text-align: center;
+}
