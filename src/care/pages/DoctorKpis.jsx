@@ -8,7 +8,7 @@ import { Card, PageHeader, SectionCard, SectionIcon, StatCard, ToneBadge, EmptyS
 import { Btn } from '../../components/ui';
 import { todayISO, addDays, startOfWeek, fmtDate } from '../../lib/utils';
 import { riskScore } from '../../lib/risk';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 
 const BACK_IN_CARE = ['Returned', 'Confirmed', 'Resolved', 'Rescheduled'];
 const DASH = '—';
@@ -61,7 +61,7 @@ function summarise(list, weekAppts) {
   };
 }
 
-function buildKpis(patients, appts) {
+function buildKpis(patients, appts, DOCTORS) {
   const weekStart = startOfWeek(todayISO());
   const weekEnd = addDays(weekStart, 6);
   // An appointment belongs to the doctor of its patient
@@ -142,7 +142,7 @@ function DoctorTick({ x, y, payload }) {
 export default function DoctorKpis() {
   const { state } = useApp();
   const care = useCare();
-  const k = useMemo(() => buildKpis(state.patients, state.appts), [state.patients, state.appts]);
+  const k = useMemo(() => buildKpis(state.patients, state.appts, allDoctors(state)), [state.patients, state.appts, state.settings.doctors]);
   const { clinic, doctors, other } = k;
 
   const header = (

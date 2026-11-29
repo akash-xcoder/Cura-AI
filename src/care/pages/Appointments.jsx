@@ -6,7 +6,7 @@ import { useVisitCalls } from '../../lib/visitCalls';
 import { useCare } from '../CareTeam';
 import { PageHeader, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, StatusPill, Modal } from '../../components/ui';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 import { todayISO, addDays, fmtDate, fmtHour, fullName, TIME_SLOTS } from '../../lib/utils';
 
 const CLOSED = ['Completed', 'Missed', 'Cancelled'];
@@ -51,10 +51,10 @@ export default function Appointments() {
   }, [state.appts, state.patients]);
 
   const doctors = useMemo(
-    () => [...new Set([...DOCTORS.map((d) => d.name), ...state.patients.map((p) => p.doctor)])].filter(Boolean),
-    [state.patients],
+    () => [...new Set([...allDoctors(state).map((d) => d.name), ...state.patients.map((p) => p.doctor)])].filter(Boolean),
+    [state.patients, state.settings.doctors], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const specialty = Object.fromEntries(DOCTORS.map((d) => [d.name, d.specialty]));
+  const specialty = Object.fromEntries(allDoctors(state).map((d) => [d.name, d.specialty]));
 
   const weekAhead = addDays(today, 7);
   const todayList = all.filter((a) => a.date === today);

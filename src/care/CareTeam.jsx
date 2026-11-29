@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, Gauge } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, Gauge, Stethoscope } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
@@ -13,6 +13,7 @@ import Reports from './pages/Reports';
 import PatientProgress from './pages/PatientProgress';
 import DoctorKpis from './pages/DoctorKpis';
 import SeverePatients from './pages/SeverePatients';
+import AddDoctor from './AddDoctor';
 import { useCallResults } from '../lib/callResults';
 import PatientDrawer from './PatientDrawer';
 import WhatsAppModal from './WhatsAppModal';
@@ -35,6 +36,7 @@ export const CARE_TABS = [
   { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },
   { id: 'kpi', label: 'Doctor KPIs', icon: Gauge, page: DoctorKpis },
   { id: 'register', label: 'Register patient', icon: UserPlus, group: 'Manage' },
+  { id: 'doctors', label: 'Add doctor', icon: Stethoscope, page: AddDoctor },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 

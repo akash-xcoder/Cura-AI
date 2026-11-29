@@ -6,7 +6,8 @@ import { useCare } from './CareTeam';
 import { Btn, Select } from '../components/ui';
 import { fullName } from '../lib/utils';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge } from '../components/kit';
-import { DOCTORS, DEFAULT_SETTINGS } from '../data/seed';
+import { DEFAULT_SETTINGS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { LANGUAGES, whatsappMessage, reminderSignature } from '../lib/callScript';
 import { autoCallEligible } from '../lib/metrics';
 import { todayISO } from '../lib/utils';
@@ -252,7 +253,7 @@ export default function Settings() {
               </tr>
             </thead>
             <tbody>
-              {DOCTORS.map((d) => {
+              {allDoctors(state).map((d) => {
                 const mine = state.patients.filter((p) => p.doctor === d.name);
                 const overdue = mine.filter((p) => p.status === 'Overdue').length;
                 return (

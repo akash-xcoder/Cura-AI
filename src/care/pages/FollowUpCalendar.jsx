@@ -5,7 +5,7 @@ import { useApp } from '../../store/AppContext';
 import { useCare } from '../CareTeam';
 import { PageHeader, SectionCard, SectionIcon, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, GapTag, StatusPill } from '../../components/ui';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 import { todayISO, toISO, addDays, parseISO, fmtDate, fmtLongDate, fmtHour, startOfWeek, fullName } from '../../lib/utils';
 
 const BACK_IN_CARE = ['Returned', 'Confirmed', 'Resolved', 'Rescheduled'];
@@ -197,7 +197,7 @@ export default function FollowUpCalendar() {
       <div className="fuc-filters">
         <Select value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Doctor" className="fuc-doctor">
           <option value="">All doctors</option>
-          {DOCTORS.map((d) => (
+          {allDoctors(state).map((d) => (
             <option key={d.name} value={d.name}>
               {d.name}
             </option>

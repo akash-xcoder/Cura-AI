@@ -3,7 +3,7 @@ import { Search, MessageCircle, PhoneCall, Eye, UserPlus, Download, ArrowUp, Arr
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Avatar, RiskBadge, GapTag, WhatsAppPill, CallPill, StatusPill, Empty, Btn, Select } from '../components/ui';
-import { DOCTORS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { riskScore } from '../lib/risk';
 import { fullName, daysOverdue, fmtDate, todayISO } from '../lib/utils';
 
@@ -139,7 +139,7 @@ export default function Directory() {
             </label>
             <Select className="w-[190px]" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor">
               <option value="">All doctors</option>
-              {DOCTORS.map((d) => (
+              {allDoctors(state).map((d) => (
                 <option key={d.name}>{d.name}</option>
               ))}
             </Select>

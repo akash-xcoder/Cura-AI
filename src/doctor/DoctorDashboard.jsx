@@ -3,7 +3,7 @@ import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX, 
 import { useApp } from '../store/AppContext';
 import { useVisitCalls } from '../lib/visitCalls';
 import { useCallResults } from '../lib/callResults';
-import { DOCTORS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { Avatar, Empty, Select, Btn, StatusPill } from '../components/ui';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge, EmptyState } from '../components/kit';
 import { fullName, daysOverdue, todayISO, fmtLongDate, fmtHour } from '../lib/utils';
@@ -19,7 +19,7 @@ const OPEN_APPT = ['Scheduled', 'Confirmed', 'Rescheduled'];
 const normName = (s) => (s || '').toLowerCase().replace(/^\s*dr\.?\s+/, '').replace(/\s+/g, ' ').trim();
 
 // The doctor whose dashboard to open: the signed-in user if their name matches a doctor, else the first doctor
-function doctorForUser(user) {
+function doctorForUser(user, DOCTORS) {
   const n = normName(user?.user_metadata?.full_name);
   return (n && DOCTORS.find((d) => normName(d.name) === n)?.name) || DOCTORS[0].name;
 }
@@ -29,9 +29,11 @@ export default function DoctorDashboard({ openPatient, onPatientOpened }) {
   const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
   useCallResults(); // save finished real AI calls (summary, transcript, recording) onto the patient
   const { user } = useAuth();
+  const DOCTORS = allDoctors(state);
   // Defaults to the signed-in doctor; the picker still lets anyone switch to another doctor's view
-  const [doctor, setDoctor] = useState(() => doctorForUser(user));
-  useEffect(() => setDoctor(doctorForUser(user)), [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [doctor, setDoctor] = useState(() => doctorForUser(user, DOCTORS));
+  // re-pick when the user changes or a just-added doctor's list arrives from the database
+  useEffect(() => setDoctor(doctorForUser(user, DOCTORS)), [user?.id, DOCTORS.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [brief, setBrief] = useState(null);
   const [medsFor, setMedsFor] = useState(null); // patient whose medicines are being edited
   // A patient picked in the search box opens in the quick brief
@@ -40,7 +42,7 @@ export default function DoctorDashboard({ openPatient, onPatientOpened }) {
     if (state.patients.some((p) => p.id === openPatient)) setBrief(openPatient);
     onPatientOpened?.();
   }, [openPatient]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doc = DOCTORS.find((d) => d.name === doctor);
+  const doc = DOCTORS.find((d) => d.name === doctor) || DOCTORS[0];
   const mine = state.patients.filter((p) => p.doctor === doctor);
   const byId = Object.fromEntries(mine.map((p) => [p.id, p]));
 

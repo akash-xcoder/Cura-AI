@@ -2,7 +2,10 @@
 // dashboard. Runs on the server because creating someone else's account needs the Supabase
 // secret (service role) key, which must never reach the browser.
 //
-//   POST /api/patient-account  -> { patientId, email, password }  =>  { userId }
+//   POST /api/patient-account                 -> { patientId, email, password }  =>  { userId }
+//   POST /api/patient-account?action=doctor   -> { name, email, password }       =>  { userId }
+//
+// The doctor action is for the care team only: it creates a sign-in with the doctor role.
 //
 // Only signed-in clinic staff (care team or doctor) can call it. The new account is always a
 // patient (never staff), its email is marked confirmed, and it is linked to that patient record
@@ -26,7 +29,7 @@ async function caller(req) {
   const user = await res.json();
   const role = user?.app_metadata?.role;
   if (role !== 'care' && role !== 'doctor') throw fail('Only clinic staff can create patient logins', 403);
-  return user;
+  return { ...user, role };
 }
 
 // Calls Supabase with the secret key (server only)
@@ -104,10 +107,33 @@ async function createLogin(body) {
   return { userId, email };
 }
 
+async function createDoctor(body) {
+  if (!SECRET) throw fail('Doctor logins are not set up yet: add SUPABASE_SECRET_KEY on the server.', 500);
+  const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  if (name.replace(/^dr\.?\s+/i, '').length < 2) throw fail("Enter the doctor's name", 400);
+  if (!EMAIL_RE.test(email)) throw fail('Enter a valid email address', 400);
+  if (password.length < 8) throw fail('The password must be at least 8 characters', 400);
+  // role 'doctor' in user_metadata is what the sign-up trigger copies; app_metadata sets it directly too
+  const user = await admin('/auth/v1/admin/users', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: name, role: 'doctor' }, app_metadata: { role: 'doctor' } }),
+  });
+  const userId = user?.id || user?.user?.id;
+  if (!userId) throw fail('Supabase did not return the new account', 502);
+  return { userId, email };
+}
+
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
-    await caller(req);
+    const who = await caller(req);
+    const action = new URL(req.url || '/', 'http://x').searchParams.get('action');
+    if (action === 'doctor') {
+      if (who.role !== 'care') throw fail('Only the care team can add doctors', 403);
+      return send(res, 200, await createDoctor(await readBody(req)));
+    }
     return send(res, 200, await createLogin(await readBody(req)));
   } catch (err) {
     return send(res, err.status && err.status < 600 ? err.status : 500, { error: err.message });

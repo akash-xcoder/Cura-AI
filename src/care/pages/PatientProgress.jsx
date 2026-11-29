@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Users, MessageCircle, CalendarCheck, HeartPulse, PhoneCall, Search, Check, Minus, Route, ListChecks, CircleCheck, SearchX, UserPlus } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
 import { useCare } from '../CareTeam';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 import { PageHeader, SectionCard, SectionIcon, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar } from '../../components/ui';
 import { fullName, daysOverdue, fmtDate, todayISO } from '../../lib/utils';
@@ -197,7 +197,7 @@ export default function PatientProgress() {
           </label>
           <Select className="w-[190px]" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor">
             <option value="">All doctors</option>
-            {DOCTORS.map((d) => (
+            {allDoctors(state).map((d) => (
               <option key={d.name} value={d.name}>
                 {d.name}
               </option>

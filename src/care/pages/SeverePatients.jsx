@@ -5,7 +5,7 @@ import { useApp } from '../../store/AppContext';
 import { useCare } from '../CareTeam';
 import { PageHeader, SectionCard, SectionIcon, StatCard, ToneBadge, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, RiskBadge, StatusPill } from '../../components/ui';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 import { riskScore } from '../../lib/risk';
 import { fullName, daysOverdue, daysBetween, fmtLongDate, todayISO } from '../../lib/utils';
 
@@ -30,7 +30,7 @@ export default function SeverePatients() {
   const today = todayISO();
 
   // Clinic doctors first, then anyone else a patient has been assigned to
-  const doctorNames = [...new Set([...DOCTORS.map((d) => d.name), ...state.patients.map((p) => p.doctor).filter(Boolean)])];
+  const doctorNames = [...new Set([...allDoctors(state).map((d) => d.name), ...state.patients.map((p) => p.doctor).filter(Boolean)])];
 
   const allOpenFlags = state.patients.filter(isOpenFlag).length;
   const scored = state.patients.filter((p) => !doctor || p.doctor === doctor).map((p) => ({ p, risk: riskScore(p) }));

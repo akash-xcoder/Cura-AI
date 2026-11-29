@@ -3,7 +3,7 @@ import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Gauge, 
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
-import { DOCTORS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import CallRecording from '../components/CallRecording';
 import PatientLoginFields, { LoginShareCard } from './PatientLoginFields';
 import { createPatientLogin, EMAIL_RE } from '../lib/patientAccount';
@@ -126,7 +126,7 @@ export default function PatientDrawer({ id, onClose }) {
               notify(`Reassigned to ${e.target.value}`, 'blue');
             }}
           >
-            {DOCTORS.map((doc) => (
+            {allDoctors(state).map((doc) => (
               <option key={doc.name}>{doc.name}</option>
             ))}
           </Select>

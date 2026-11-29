@@ -4,14 +4,14 @@ import { Eye, EyeOff, KeyRound, Wand2, Copy, Check, MessageCircle } from 'lucide
 // An easy password a patient can remember and type: "Cura" + 4 digits (8 characters)
 export const easyPassword = () => `Cura${String(Math.floor(1000 + Math.random() * 9000))}`;
 
-// Email + password for the patient's own sign-in.
-export default function PatientLoginFields({ email, password, onEmail, onPassword, errors = {} }) {
+// Email + password for the patient's (or a doctor's) own sign-in.
+export default function PatientLoginFields({ email, password, onEmail, onPassword, errors = {}, who = 'patient' }) {
   const [show, setShow] = useState(false);
   return (
     <div className="pl-fields">
       <label className="field">
-        <span>Patient's email</span>
-        <input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => onEmail(e.target.value)} placeholder="patient@example.com" aria-invalid={errors.email ? true : undefined} />
+        <span>{who === 'doctor' ? "Doctor's" : "Patient's"} email</span>
+        <input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => onEmail(e.target.value)} placeholder={`${who}@example.com`} aria-invalid={errors.email ? true : undefined} />
         {errors.email && <small className="field-err">{errors.email}</small>}
       </label>
       <div className="field">
@@ -37,7 +37,7 @@ export default function PatientLoginFields({ email, password, onEmail, onPasswor
         {errors.password && <small className="field-err">{errors.password}</small>}
       </div>
       <p className="pl-note">
-        <KeyRound size={14} /> Give these to the patient. They sign in to Cura with this email and password.
+        <KeyRound size={14} /> Give these to the {who}. They sign in to Cura with this email and password.
       </p>
     </div>
   );

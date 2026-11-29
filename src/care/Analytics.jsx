@@ -1,7 +1,8 @@
 import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell } from 'recharts';
 import { useApp } from '../store/AppContext';
 import { computeMetrics, pipeline, byDoctor } from '../lib/metrics';
-import { HISTORY, MONTHS, DOCTORS } from '../data/seed';
+import { HISTORY, MONTHS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { OutcomePill } from '../components/ui';
 import { DROP_OFF_REASONS } from '../lib/utils';
 import { AverageSalesChart } from '@/components/average-sales-chart';
@@ -37,7 +38,7 @@ export default function Analytics() {
       note: live ? `${m.returned} of ${m.called} called patients are back in care` : 'Share of called patients who came back within 15 days',
     };
   });
-  const doctors = byDoctor(state, DOCTORS);
+  const doctors = byDoctor(state, allDoctors(state));
 
   return (
     <div className="page">

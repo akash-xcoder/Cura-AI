@@ -6,7 +6,7 @@ import { useVisitCalls } from '../../lib/visitCalls';
 import { useCare } from '../CareTeam';
 import { PageHeader, SectionCard, SectionIcon, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, StatusPill } from '../../components/ui';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 import { todayISO, addDays, fmtDate, fmtLongDate, fmtHour, fullName } from '../../lib/utils';
 
 const NOT_ARRIVED = ['Scheduled', 'Confirmed', 'Rescheduled'];
@@ -104,7 +104,7 @@ export default function Reception() {
         actions={
           <Select value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Filter by doctor" className="w-[190px]">
             <option value="all">All doctors</option>
-            {DOCTORS.map((d) => (
+            {allDoctors(state).map((d) => (
               <option key={d.name} value={d.name}>
                 {d.name}
               </option>

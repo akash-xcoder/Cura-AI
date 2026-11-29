@@ -7,7 +7,7 @@ import { useCare } from '../CareTeam';
 import { PageHeader, SectionCard, SectionIcon, StatCard, EmptyState } from '../../components/kit';
 import { Btn, RiskBadge, GapTag } from '../../components/ui';
 import { todayISO, DROP_OFF_REASONS, GAP_TYPES } from '../../lib/utils';
-import { DOCTORS } from '../../data/seed';
+import { allDoctors } from '../../lib/doctors';
 
 const BACK_IN_CARE = ['Returned', 'Confirmed', 'Resolved', 'Rescheduled'];
 const RISK_LEVELS = ['High', 'Moderate', 'Low'];
@@ -41,7 +41,7 @@ function groupRows(list, keys, keyOf, extraFor) {
   return rows;
 }
 
-function buildReport(patients) {
+function buildReport(patients, DOCTORS) {
   const back = patients.filter(isBack);
   const called = patients.filter((p) => p.call);
   const notCalled = patients.filter((p) => !p.call);
@@ -134,7 +134,7 @@ const BAR_LABEL = { position: 'right', fontSize: 12, fill: 'var(--ink-2)' };
 export default function Reports() {
   const { state, notify } = useApp();
   const care = useCare();
-  const r = useMemo(() => buildReport(state.patients), [state.patients]);
+  const r = useMemo(() => buildReport(state.patients, allDoctors(state)), [state.patients, state.settings.doctors]) // eslint-disable-line react-hooks/exhaustive-deps;
 
   const tables = [
     {

@@ -8,7 +8,7 @@ import { RiWhatsappFill } from '@remixicon/react';
 import { Modal, Select } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAuth } from '../auth/AuthProvider';
-import { DOCTORS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { patientMeds, medPhoto } from '../lib/medicines';
 import { patientVitals, adherence } from '../lib/vitals';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
@@ -55,7 +55,7 @@ export default function PatientView({ userMenu }) {
   const labPending = p.gapType === 'Pending Lab' && !p.labUploaded;
   const urgent = p.call?.redFlag && !p.reviewed;
   const lastWa = [...p.whatsapp.log].reverse().find((m) => m.from === 'clinic');
-  const doctor = DOCTORS.find((d) => d.name === p.doctor);
+  const doctor = allDoctors(state).find((d) => d.name === p.doctor);
   const meds = patientMeds(p); // the doctor's prescription, or the condition's usual list until one is set
   // Ticks live on the patient record (synced, visible to doctors), one list per day so they reset daily
   const takenToday = new Set(p.medsTaken?.[today] || []);

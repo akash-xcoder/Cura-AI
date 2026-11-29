@@ -2,6 +2,7 @@ import { Btn, Select } from '../components/ui';
 import { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
+import { allDoctors } from '../lib/doctors';
 import { addDays, todayISO, uid, daysBetween } from '../lib/utils';
 import { useCare } from './CareTeam';
 import PatientLoginFields, { LoginShareCard } from './PatientLoginFields';
@@ -35,7 +36,7 @@ const GAP_OPTIONS = [
 ];
 
 export default function Registration({ onDone }) {
-  const { dispatch, notify } = useApp();
+  const { state, dispatch, notify } = useApp();
   const care = useCare();
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -203,7 +204,7 @@ export default function Registration({ onDone }) {
           <div className="form-grid">
             <Field label="Assigned doctor">
               <Select value={f.doctor} onChange={set('doctor')}>
-                {DOCTORS.map((d) => (
+                {allDoctors(state).map((d) => (
                   <option key={d.name} value={d.name}>
                     {d.name}, {d.specialty}
                   </option>
