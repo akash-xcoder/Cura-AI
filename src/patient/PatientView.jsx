@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, PhoneCall, CalendarDays, Clock,
   Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
-  ZoomIn,
+  Maximize2,
 } from 'lucide-react';
 import { RiWhatsappFill } from '@remixicon/react';
 import { Modal, Select } from '../components/ui';
@@ -213,7 +213,7 @@ export default function PatientView({ userMenu }) {
                   </button>
                   {m.photo && (
                     <button type="button" className="pd-med-zoom" onClick={() => setPhoto(m)} aria-label={`See the photo of ${m.name}`} title="See photo">
-                      <ZoomIn size={14} />
+                      <Maximize2 size={13} />
                     </button>
                   )}
                   </div>
