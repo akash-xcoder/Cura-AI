@@ -60,7 +60,7 @@ export default function HomePage({ onLogin, onSignup }) {
               <Plus className="home-plus home-plus-1" size={34} strokeWidth={3} />
               <Plus className="home-plus home-plus-2" size={26} strokeWidth={3} />
               <Plus className="home-plus home-plus-3" size={30} strokeWidth={3} />
-              <img src="/doctors/doctor.webp" alt="" className="home-doctor" />
+              <img src="/doctors/homepage-doctor.webp" alt="" className="home-doctor" />
             </div>
 
             <div className="home-hero-right">
