@@ -2674,13 +2674,6 @@ button[role='combobox'] > span:first-child {
   overflow-y: auto;
 }
 
-/* WhatsApp reminder: real message to the live demo number */
-.wa-live-note {
-  margin: 4px 0 8px;
-  color: #128c4b;
-  font-weight: 600;
-}
-
 /* ===== Emergency video consult ===== */
 .uc-sos {
   display: flex;
