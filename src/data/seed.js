@@ -1,4 +1,4 @@
-import { addDays, todayISO, startOfWeek, uid, fmtDate } from '../lib/utils';
+import { addDays, todayISO, uid, fmtDate } from '../lib/utils';
 import { buildCall, whatsappMessage, taskForCall } from '../lib/callScript';
 import { demoVitals } from '../lib/vitals';
 
@@ -117,39 +117,8 @@ export function makeSeed() {
     return p;
   });
 
-  // Appointments for the doctor calendar (current week + scheduled reschedules)
-  const wk = startOfWeek(today);
+  // No demo appointments: the calendar starts empty and fills with real bookings
   const appts = [];
-  const add = (pid, dayOffsetOrISO, start, type, status, dur = 0.5) => {
-    const date = typeof dayOffsetOrISO === 'string' ? dayOffsetOrISO : addDays(wk, dayOffsetOrISO);
-    appts.push({ id: uid('a'), patientId: pid, date, start, duration: dur, type, status });
-  };
-  add('p13', 0, 9.5, 'Pre-review consult', 'Completed');
-  add('p2', 0, 11, 'BP review', 'Missed');
-  add('p12', 1, 10, 'Follow-up', 'Completed');
-  add('p11', 1, 15, 'INR check review', 'Scheduled');
-  add('p15', 2, 9, 'Follow-up', 'Scheduled');
-  add('p1', 2, 11.5, 'Post-PCI follow-up', 'Missed', 1);
-  add('p5', 3, 14, 'HF titration review', 'Scheduled', 1);
-  add('p13', 3, 10, 'Lipid & ECG review', 'Confirmed');
-  add('p4', 2, 12, 'Antenatal visit', 'Scheduled');
-  add('p10', 4, 10.5, 'Antenatal visit', 'Scheduled');
-  add('p3', 4, 15.5, 'Diabetes review', 'Scheduled');
-  add('p9', 1, 12, 'CKD review', 'Missed');
-  add('p14', 0, 16, 'Diabetes review', 'Missed');
-  add('p6', 3, 11, 'Thyroid review', 'Scheduled');
-  add('p8', 5, 10, 'Thyroid follow-up', 'Scheduled');
-  // today always has at least a few appointments
-  add('p13', today, 16.5, 'Medication check', 'Confirmed');
-  add('p11', today, 9, 'Anticoagulation clinic', 'Scheduled');
-  add('p4', today, 14.5, 'Lab counselling', 'Scheduled');
-
-  // reschedules from AI calls
-  patients.forEach((p) => {
-    if (p.status === 'Rescheduled' && p.call?.preferredDate) {
-      add(p.id, p.call.preferredDate, 10, 'Rescheduled visit', 'Rescheduled');
-    }
-  });
 
   const alerts = [
     { id: uid('al'), kind: 'redflag', patientId: 'p1', text: 'Ramesh Kumar reported chest tightness & dizziness on AI call — Dr. Priya Sharma notified', time: 'Today, 9:42 am', ack: false },

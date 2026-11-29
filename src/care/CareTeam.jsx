@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, Gauge } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, Gauge } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
@@ -11,7 +11,6 @@ import Appointments from './pages/Appointments';
 import FollowUpCalendar from './pages/FollowUpCalendar';
 import Reports from './pages/Reports';
 import PatientProgress from './pages/PatientProgress';
-import NoShowFollowups from './pages/NoShowFollowups';
 import DoctorKpis from './pages/DoctorKpis';
 import SeverePatients from './pages/SeverePatients';
 import { useCallResults } from '../lib/callResults';
@@ -28,7 +27,6 @@ export const CARE_TABS = [
   { id: 'directory', label: 'Patients & care gaps', icon: Users },
   { id: 'calendar', label: 'Follow-up calendar', icon: CalendarDays, page: FollowUpCalendar },
   { id: 'appointments', label: 'Appointments', icon: CalendarCheck, page: Appointments },
-  { id: 'noshow', label: 'No-show follow-ups', icon: UserX, page: NoShowFollowups },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
   { id: 'reception', label: 'Reception', icon: ConciergeBell, page: Reception },
   { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
