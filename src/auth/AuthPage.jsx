@@ -41,7 +41,7 @@ export function Logo({ size = 26 }) {
   );
 }
 
-export default function AuthPage() {
+export default function AuthPage({ onHome }) {
   const { signIn, signUp, resetPassword, updatePassword, recovery } = useAuth();
   const [mode, setMode] = useState(recovery ? 'recover' : window.location.pathname === '/signup' ? 'signup' : 'login'); // login | signup | forgot | recover
   const [fullName, setFullName] = useState('');
@@ -134,12 +134,13 @@ export default function AuthPage() {
       <header className="auth-header">
         <div className="auth-header-inner">
           <a
-            href="/login"
+            href="/"
             className="auth-brand"
             aria-label="Cura AI home"
             onClick={(e) => {
               e.preventDefault();
-              switchMode('login');
+              if (onHome) onHome();
+              else switchMode('login');
             }}
           >
             <Logo />

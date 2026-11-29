@@ -10,6 +10,7 @@ import { DOCTORS } from './data/seed';
 import { todayISO, addDays } from './lib/utils';
 import { useAuth, displayNameOf } from './auth/AuthProvider';
 import AuthPage, { AuthSpinner } from './auth/AuthPage';
+import HomePage from './home/HomePage';
 
 const ROLES = [
   { id: 'care', label: 'Care Team', icon: Users },
@@ -61,21 +62,7 @@ export default function App() {
   const userId = user?.id;
 
   if (loading) return <AuthSpinner />;
-  if (!signedIn || recovery) {
-    // Signed out: the address bar shows /login (or /signup); remember the page they asked for
-    const path = window.location.pathname;
-    if (path !== '/login' && path !== '/signup') {
-      if (readRoute()) {
-        try {
-          sessionStorage.setItem(NEXT_KEY, `/${pageKey()}`);
-        } catch (e) {
-          /* storage blocked: they land on their role's dashboard instead */
-        }
-      }
-      window.history.replaceState(null, '', '/login');
-    }
-    return <AuthPage key={recovery ? 'recover' : 'auth'} />;
-  }
+  if (!signedIn || recovery) return <SignedOut recovery={recovery} />;
 
   // Signed in: leave /login for the app, back on the page they asked for (if any)
   if (window.location.pathname === '/login' || window.location.pathname === '/signup') {
@@ -104,6 +91,42 @@ export default function App() {
       </DataGate>
     </AppProvider>
   );
+}
+
+// Where a signed-out visitor is: the homepage at "/", the auth screens at /login and /signup.
+// Any other address (a dashboard link) is remembered for after login and shows the login screen.
+function signedOutPath(recovery) {
+  const p = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (recovery) return '/login';
+  if (p === '/' || p === '/login' || p === '/signup') return p;
+  if (readRoute()) {
+    try {
+      sessionStorage.setItem(NEXT_KEY, `/${pageKey()}`);
+    } catch (e) {
+      /* storage blocked: they land on their role's dashboard instead */
+    }
+  }
+  return '/login';
+}
+
+function SignedOut({ recovery }) {
+  const [path, setPath] = useState(() => signedOutPath(recovery));
+  useEffect(() => {
+    if (window.location.pathname !== path) window.history.replaceState(null, '', path);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const onPop = () => setPath(signedOutPath(recovery));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [recovery]);
+  const navigate = useCallback((to) => {
+    if (window.location.pathname !== to) window.history.pushState(null, '', to);
+    setPath(to);
+    window.scrollTo(0, 0);
+  }, []);
+
+  if (path === '/' && !recovery) return <HomePage onLogin={() => navigate('/login')} onSignup={() => navigate('/signup')} />;
+  return <AuthPage key={recovery ? 'recover' : path} onHome={() => navigate('/')} />;
 }
 
 function Dashboards() {
