@@ -1351,3 +1351,44 @@
 .pd-med-top {
   flex-shrink: 0;
 }
+
+/* Patient login with no linked record */
+.pd-empty-state {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 20px;
+}
+.pd-empty-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.pd-empty-card {
+  max-width: 460px;
+  margin: auto;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--pd-card, #fff);
+  box-shadow: var(--pd-shadow, 0 10px 30px -18px rgba(29, 36, 51, 0.3));
+  text-align: center;
+}
+.pd-empty-card h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.pd-empty-card p {
+  margin: 10px 0 20px;
+  color: var(--ink-3, #687385);
+  line-height: 1.55;
+}
+.pd-empty-btn {
+  height: 40px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand, #675dff);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

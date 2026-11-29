@@ -169,6 +169,8 @@ function Dashboards() {
   const clearOpenPatient = useCallback(() => setOpenPatient(null), []);
   const careTabRef = useRef(careTab);
   careTabRef.current = careTab;
+  const roleRef = useRef(role);
+  roleRef.current = role;
 
   // Keep the address bar and the current page in step, both ways. Moving to a new page adds a
   // history entry, so the browser's Back and Forward buttons move between pages.
@@ -180,7 +182,11 @@ function Dashboards() {
   useEffect(() => {
     const onPop = () => {
       const dest = readRoute();
-      if (!dest) return;
+      if (!dest) {
+        // Back onto /, /login or /signup while signed in: stay on the current page and fix the address bar
+        window.history.replaceState(null, '', pathFor(roleRef.current, careTabRef.current));
+        return;
+      }
       if (lockedRole && dest.role !== lockedRole) {
         window.history.replaceState(null, '', pathFor(lockedRole, careTabRef.current));
         return;

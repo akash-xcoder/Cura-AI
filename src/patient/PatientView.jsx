@@ -23,7 +23,24 @@ export default function PatientView({ userMenu }) {
   const p = state.patients.find((x) => x.id === pid) || own || state.patients[0];
   const [sheet, setSheet] = useState(false);
   const vitals = useMemo(() => (p ? makeVitals(p) : null), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p) return null;
+  if (!p) {
+    // A patient login with no linked record gets no rows from the database (row-level security)
+    return (
+      <div className="pd pd-empty-state">
+        <div className="pd-empty-top">{userMenu}</div>
+        <div className="pd-empty-card">
+          <h1>Your patient record isn't linked yet</h1>
+          <p>
+            You're signed in, but {state.settings.clinicName} hasn't connected a patient record to this account yet. Ask the clinic's care team to link
+            it, then refresh this page.
+          </p>
+          <button type="button" className="pd-empty-btn" onClick={() => window.location.reload()}>
+            Refresh
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const today = todayISO();
   const upcoming = state.appts
