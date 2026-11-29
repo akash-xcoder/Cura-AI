@@ -542,3 +542,109 @@
     transition: none;
   }
 }
+
+/* ===== Hero left column: badge + care-gap card ===== */
+.home-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(103, 93, 255, 0.18), 0 4px 12px -6px rgba(103, 93, 255, 0.3);
+  color: var(--home-brand);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.home-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+.home-hero-left p {
+  margin-top: 16px;
+  font-size: 1.02rem;
+}
+.home-hero-left p b {
+  color: var(--home-ink);
+  font-weight: 600;
+}
+.home-gaps {
+  width: min(100%, 290px);
+  margin-top: clamp(18px, 3.5vh, 32px);
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 18px 40px -22px rgba(29, 36, 51, 0.35);
+}
+.home-gaps-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-gaps-head b {
+  display: block;
+  font-family: 'Manrope', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.home-gaps-head small {
+  color: var(--home-ink-3);
+  font-size: 0.8rem;
+}
+.home-gaps ul {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--home-line);
+  list-style: none;
+}
+.home-gaps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--home-ink-2);
+  font-size: 0.88rem;
+}
+.home-gaps li svg {
+  flex: none;
+  padding: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #f1f0ff;
+  color: var(--home-brand);
+  box-sizing: border-box;
+}
+
+/* ===== Desktop: exactly one screen, no scrolling ===== */
+@media (min-width: 761px) and (min-height: 560px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .home > main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .home-hero {
+    flex: 1;
+    min-height: 0;
+  }
+}
+@media (max-width: 760px) {
+  .home-gaps {
+    margin-left: auto;
+    margin-right: auto;
+    text-align: left;
+  }
+}

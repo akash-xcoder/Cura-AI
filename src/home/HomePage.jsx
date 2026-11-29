@@ -1,4 +1,4 @@
-import { ShieldCheck, Plus } from 'lucide-react';
+import { ShieldCheck, Plus, CalendarX2, FlaskConical, CalendarClock } from 'lucide-react';
 import './home.css';
 
 // Public homepage shown to signed-out visitors at "/". Log in / Sign up hand off to the auth screens.
@@ -32,16 +32,25 @@ export default function HomePage({ onLogin, onSignup }) {
 
           <div className="home-hero-grid">
             <div className="home-hero-left">
+              <span className="home-badge">
+                <i aria-hidden="true" /> AI care continuity
+              </span>
               <p>
-                Cura AI tracks missed appointments, pending lab tests and overdue follow-ups, reminds patients on WhatsApp, and calls them with an AI voice
-                agent when they don't reply.
+                Cura AI reminds patients on <b>WhatsApp</b> and calls them with an <b>AI voice agent</b> when they don't reply, so no follow-up is missed.
               </p>
-              <div className="home-mini-stat">
-                <span className="home-mini-icon"><ShieldCheck size={18} /></span>
-                <div>
-                  <b>3 care gaps</b>
-                  <small>tracked automatically</small>
+              <div className="home-gaps">
+                <div className="home-gaps-head">
+                  <span className="home-mini-icon"><ShieldCheck size={18} /></span>
+                  <div>
+                    <b>3 care gaps</b>
+                    <small>tracked automatically</small>
+                  </div>
                 </div>
+                <ul>
+                  <li><CalendarX2 size={15} /> Missed appointments</li>
+                  <li><FlaskConical size={15} /> Pending lab tests</li>
+                  <li><CalendarClock size={15} /> Overdue follow-ups</li>
+                </ul>
               </div>
             </div>
 
