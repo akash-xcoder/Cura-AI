@@ -2,6 +2,7 @@ import './appointments.css';
 import { useMemo, useState } from 'react';
 import { Search, SearchX, CalendarPlus, CalendarDays, CalendarClock, CalendarCheck, CalendarX, CircleCheck, UserX, Ban } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
+import { useVisitCalls } from '../../lib/visitCalls';
 import { useCare } from '../CareTeam';
 import { PageHeader, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, StatusPill, Modal } from '../../components/ui';
@@ -33,6 +34,7 @@ const blankForm = () => ({ patientId: '', date: todayISO(), start: String(TIME_S
 
 export default function Appointments() {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 2 min before each visit
   const care = useCare();
   const [tab, setTab] = useState('Upcoming');
   const [q, setQ] = useState('');
@@ -71,6 +73,7 @@ export default function Appointments() {
   const setStatus = (a, status, message, tone) => {
     dispatch({ type: 'UPDATE_APPT', apptId: a.id, date: a.date, start: a.start, status });
     notify(message, tone);
+    callForVisit(a.patientId, a.date, a.start, status); // cancels the call for a cancelled / missed / completed visit
   };
 
   const openBooking = () => {
@@ -93,6 +96,7 @@ export default function Appointments() {
     if (!canBook) return;
     dispatch({ type: 'ADD_APPT', patientId: chosen.id, date: form.date, start, apptType: form.apptType.trim() });
     notify(`Appointment booked for ${fullName(chosen)} on ${fmtDate(form.date)}, ${fmtHour(start)}`);
+    callForVisit(chosen.id, form.date, start);
     if (tab === 'Past') setTab('Upcoming');
     setBooking(false);
   };

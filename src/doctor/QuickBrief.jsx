@@ -4,9 +4,11 @@ import { useApp } from '../store/AppContext';
 import { Modal, Avatar, RiskBadge, GapTag, CallPill, Btn, Select } from '../components/ui';
 import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate } from '../lib/utils';
 import ScheduleCall from './ScheduleCall';
+import { useVisitCalls } from '../lib/visitCalls';
 
 export default function QuickBrief({ id, onClose, onMedicines }) {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit } = useVisitCalls();
   const p = state.patients.find((x) => x.id === id);
   const [resched, setResched] = useState(false);
   const [date, setDate] = useState(addDays(todayISO(), 1));
@@ -96,6 +98,7 @@ export default function QuickBrief({ id, onClose, onMedicines }) {
                 dispatch({ type: 'RESCHEDULE', id, date, start: slot, source: p.doctor });
                 dispatch({ type: 'MARK_REVIEWED', id });
                 notify(`${p.firstName} booked for ${fmtDate(date)}, ${fmtHour(slot)}`, 'blue');
+                callForVisit(id, date, slot);
                 onClose();
               }}
             >

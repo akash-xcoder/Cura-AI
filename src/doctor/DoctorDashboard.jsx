@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
+import { useVisitCalls } from '../lib/visitCalls';
 import { DOCTORS } from '../data/seed';
 import { Avatar, Empty, Select, Btn, StatusPill } from '../components/ui';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge, EmptyState } from '../components/kit';
@@ -24,6 +25,7 @@ function doctorForUser(user) {
 
 export default function DoctorDashboard({ openPatient, onPatientOpened }) {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
   const { user } = useAuth();
   // Defaults to the signed-in doctor; the picker still lets anyone switch to another doctor's view
   const [doctor, setDoctor] = useState(() => doctorForUser(user));
@@ -49,6 +51,7 @@ export default function DoctorDashboard({ openPatient, onPatientOpened }) {
 
   const setStatus = (a, status) => {
     dispatch({ type: 'UPDATE_APPT', apptId: a.id, date: a.date, start: a.start, status });
+    callForVisit(a.patientId, a.date, a.start, status); // visit done / no-show: cancel its AI call
     const name = fullName(byId[a.patientId]);
     if (status === 'Completed') notify(`Visit with ${name} completed`);
     else notify(`${name} marked as a no-show`, 'red');

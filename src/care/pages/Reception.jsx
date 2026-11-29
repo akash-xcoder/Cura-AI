@@ -2,6 +2,7 @@ import './reception.css';
 import { useState } from 'react';
 import { CalendarCheck, CalendarClock, CalendarDays, Clock3, CircleCheck, UserCheck, UserX, Stethoscope, Armchair, Check } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
+import { useVisitCalls } from '../../lib/visitCalls';
 import { useCare } from '../CareTeam';
 import { PageHeader, SectionCard, SectionIcon, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, StatusPill } from '../../components/ui';
@@ -21,6 +22,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Reception() {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 2 min before each visit
   const care = useCare();
   const [doctor, setDoctor] = useState('all');
 
@@ -47,8 +49,12 @@ export default function Reception() {
   const checkIn = ({ a, p }) => {
     dispatch({ type: 'CHECK_IN', apptId: a.id });
     notify(`${fullName(p)} checked in`);
+    cancelCallFor(p.id, { quiet: true }); // they're here: no reminder call needed
   };
-  const setStatus = ({ a }, status) => dispatch({ type: 'UPDATE_APPT', apptId: a.id, date: a.date, start: a.start, status });
+  const setStatus = ({ a }, status) => {
+    dispatch({ type: 'UPDATE_APPT', apptId: a.id, date: a.date, start: a.start, status });
+    callForVisit(a.patientId, a.date, a.start, status);
+  };
   const noShow = (row) => {
     setStatus(row, 'Missed');
     notify(`${fullName(row.p)} marked as a no-show`, 'red');

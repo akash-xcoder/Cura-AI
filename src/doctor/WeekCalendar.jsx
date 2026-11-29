@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { addDays, todayISO, startOfWeek, parseISO, toISO, fmtHour, fullName } from '../lib/utils';
 import TimePicker, { hoursToHHMM, hhmmToHours } from '../patient/TimePicker';
+import { useVisitCalls } from '../lib/visitCalls';
 
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 const HOUR_PX = 72;
@@ -11,6 +12,7 @@ const STATUSES = ['Scheduled', 'Confirmed', 'Rescheduled', 'Completed', 'Missed'
 
 export default function WeekCalendar({ doctor }) {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
   const [weekStart, setWeekStart] = useState(startOfWeek(workWeekAnchor()));
   const [month, setMonth] = useState(() => {
     const d = parseISO(todayISO());
@@ -184,6 +186,7 @@ export default function WeekCalendar({ doctor }) {
           onSave={(vals) => {
             dispatch({ type: 'UPDATE_APPT', apptId: edit.appt.id, ...vals });
             notify(`Appointment updated: ${vals.status}`, 'blue');
+            callForVisit(edit.appt.patientId, vals.date, vals.start, vals.status);
             setEdit(null);
             if (vals.date < weekStart || vals.date > addDays(weekStart, 6)) goWeek(vals.date);
           }}
@@ -200,6 +203,7 @@ export default function WeekCalendar({ doctor }) {
             dispatch({ type: 'ADD_APPT', ...vals });
             const p = patientsById[vals.patientId];
             notify(`${fullName(p)} booked for ${fmtHour(vals.start)}`, 'blue');
+            callForVisit(vals.patientId, vals.date, vals.start);
             setBook(null);
           }}
         />

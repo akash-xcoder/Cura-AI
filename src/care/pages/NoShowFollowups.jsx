@@ -2,6 +2,7 @@ import './no-show-followups.css';
 import { useMemo, useState } from 'react';
 import { Search, SearchX, UserX, MessageCircleOff, UserCheck, CalendarX, CalendarPlus, MessageCircle, PhoneCall, UserRound, CircleCheck } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
+import { useVisitCalls } from '../../lib/visitCalls';
 import { useCare } from '../CareTeam';
 import { PageHeader, StatCard, EmptyState, Select } from '../../components/kit';
 import { Btn, Avatar, RiskBadge, StatusPill, WhatsAppPill, CallPill, Modal } from '../../components/ui';
@@ -56,6 +57,7 @@ const EMPTY = {
 
 export default function NoShowFollowups() {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
   const care = useCare();
   const [tab, setTab] = useState('Open');
   const [q, setQ] = useState('');
@@ -151,6 +153,7 @@ export default function NoShowFollowups() {
     if (!target || !dateOk) return;
     dispatch({ type: 'RESCHEDULE', id: target.p.id, date: form.date, start, source: 'care team' });
     notify(`${target.name} rebooked for ${fmtDate(form.date)}, ${fmtHour(start)}`);
+    callForVisit(target.p.id, form.date, start);
     setRebooking(false);
   };
 
