@@ -11,6 +11,7 @@ import {
   UserPlus,
   ListChecks,
   History,
+  Settings as SettingsIcon,
   Stethoscope,
   Smartphone,
   CornerDownLeft,
