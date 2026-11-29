@@ -1,12 +1,15 @@
 import { Btn, Select } from '../components/ui';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { addDays, todayISO, startOfWeek, parseISO, toISO, fmtHour, fullName } from '../lib/utils';
 import TimePicker, { hoursToHHMM, hhmmToHours } from '../patient/TimePicker';
 import { useVisitCalls } from '../lib/visitCalls';
 
-const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
+// The whole day, 12 AM to 12 AM (visits can be booked at any time, e.g. a late-night demo).
+// The grid scrolls; it opens at the current time.
+const FIRST_HOUR = 0;
+const HOURS = Array.from({ length: 25 }, (_, i) => i);
 const HOUR_PX = 72;
 const STATUSES = ['Scheduled', 'Confirmed', 'Rescheduled', 'Completed', 'Missed', 'Cancelled'];
 
@@ -21,6 +24,12 @@ export default function WeekCalendar({ doctor }) {
   const [edit, setEdit] = useState(null); // { appt, x, y }
   const [book, setBook] = useState(null); // { date, start, x, y }
   const today = todayISO();
+  const scrollRef = useRef(null);
+  // Open the grid an hour before the current time
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = Math.max(0, (new Date().getHours() - 1 - FIRST_HOUR) * HOUR_PX);
+  }, [weekStart]);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)); // Monday to Sunday
   const patientsById = useMemo(() => Object.fromEntries(state.patients.map((p) => [p.id, p])), [state.patients]);
@@ -53,7 +62,7 @@ export default function WeekCalendar({ doctor }) {
   const openBook = (e, date) => {
     if (e.target !== e.currentTarget && !e.target.classList.contains('wg-line')) return;
     const col = e.currentTarget.getBoundingClientRect();
-    const start = Math.min(Math.max(9 + Math.floor(((e.clientY - col.top) / HOUR_PX) * 2) / 2, 9), 16.5);
+    const start = Math.min(Math.max(FIRST_HOUR + Math.floor(((e.clientY - col.top) / HOUR_PX) * 2) / 2, 0), 23.5);
     const w = 300;
     const x = Math.min(Math.max(12, e.clientX + 12 + w > window.innerWidth ? e.clientX - w - 12 : e.clientX + 12), window.innerWidth - w - 12);
     const y = Math.min(Math.max(12, e.clientY - 20), window.innerHeight - 320);
@@ -123,7 +132,7 @@ export default function WeekCalendar({ doctor }) {
             </div>
           </div>
 
-          <div className="week-scroll">
+          <div className="week-scroll" ref={scrollRef}>
             <div className="week-grid" style={{ '--hour': `${HOUR_PX}px` }}>
               <div className="wg-corner" />
               {days.map((d) => {
@@ -138,7 +147,7 @@ export default function WeekCalendar({ doctor }) {
 
               <div className="wg-times">
                 {HOURS.map((h) => (
-                  <span key={h} style={{ top: (h - 9) * HOUR_PX }}>
+                  <span key={h} style={{ top: (h - FIRST_HOUR) * HOUR_PX, transform: h === FIRST_HOUR ? 'none' : undefined }}>
                     {fmtHour(h).replace(':00', '')}
                   </span>
                 ))}
@@ -146,16 +155,16 @@ export default function WeekCalendar({ doctor }) {
               {days.map((d) => (
                 <div key={d} className={`wg-col ${d === today ? 'today' : ''}`} style={{ height: (HOURS.length - 1) * HOUR_PX }} onClick={(e) => openBook(e, d)} title="Click an empty slot to book a patient">
                   {HOURS.slice(0, -1).map((h) => (
-                    <span key={h} className="wg-line" style={{ top: (h - 9) * HOUR_PX }} />
+                    <span key={h} className="wg-line" style={{ top: (h - FIRST_HOUR) * HOUR_PX }} />
                   ))}
-                  {layoutDay(appts.filter((a) => a.date === d && a.status !== 'Cancelled' && a.start >= 9 && a.start < 17)).map(({ a, lane, lanes }) => {
+                  {layoutDay(appts.filter((a) => a.date === d && a.status !== 'Cancelled')).map(({ a, lane, lanes }) => {
                       const p = patientsById[a.patientId];
                       return (
                         <button
                           key={a.id}
                           className={`appt st-${a.status}`}
                           style={{
-                            top: (a.start - 9) * HOUR_PX + 2,
+                            top: (a.start - FIRST_HOUR) * HOUR_PX + 2,
                             height: Math.max(a.duration * HOUR_PX - 4, 26),
                             left: `calc(${(lane / lanes) * 100}% + 3px)`,
                             width: `calc(${100 / lanes}% - 6px)`,

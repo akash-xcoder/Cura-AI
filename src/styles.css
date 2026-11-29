@@ -1729,7 +1729,8 @@ textarea:focus {
   margin-left: 8px;
 }
 .week-scroll {
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 680px; /* the full 24 h day scrolls inside the card */
 }
 .week-grid {
   display: grid;
@@ -1738,6 +1739,10 @@ textarea:focus {
   padding-bottom: 16px;
 }
 .wg-dayhead {
+  position: sticky; /* day names stay visible while the hours scroll */
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
   text-align: center;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
@@ -1762,6 +1767,10 @@ textarea:focus {
   place-items: center;
 }
 .wg-corner {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .wg-times {
