@@ -12,7 +12,9 @@ The product is built around three people who all work from the same live data:
 
 - **The care team** (coordinators, reception, nurses) runs the day-to-day follow-up work.
 - **The doctor** sees only what needs clinical judgement: red flags, lab reports to review and high-risk patients, plus their calendar and prescriptions.
-- **The patient** sees their own reminders, upcoming visit and prescribed medicines, and can confirm, reschedule or ask for a call back.
+- **The patient** sees their own reminders, upcoming visit, readings and prescribed medicines, and can confirm, reschedule, ask for a call back or press Emergency.
+
+The care team creates the sign-ins for patients and doctors from inside the app, so nobody has to sign up on their own.
 
 All clinic data is stored in **Supabase** (Postgres, Auth and Realtime). Every signed-in user works from the same database, and a change made on one screen appears on every other open screen within moments.
 
@@ -31,6 +33,7 @@ All clinic data is stored in **Supabase** (Postgres, Auth and Realtime). Every s
 9. [Environment variables](#environment-variables)
 10. [Setting up Supabase](#setting-up-supabase)
 11. [Real AI phone calls with Bolna (optional)](#real-ai-phone-calls-with-bolna-optional)
+    - [Automatic call 2 minutes before a visit](#automatic-call-2-minutes-before-a-visit)
 12. [Deploying to Vercel](#deploying-to-vercel)
 13. [Project structure](#project-structure)
 14. [Troubleshooting](#troubleshooting)
@@ -84,25 +87,21 @@ The operational hub for the people running follow-up day to day. It is organised
 | Page | What it is for |
 |---|---|
 | **Overview** | Headline KPIs (overdue patients, calls made, patients returned), risk breakdown, AI insights and the red-flag feed. |
-| **Reception** | Today's arrivals: check patients in, mark no-shows and close visits. |
-| **Patients & care gaps** | The full patient directory with filters by care gap, status, risk and doctor. Opens a patient drawer with history, notes and quick actions. |
+| **Patients & care gaps** | The full patient directory with filters by care gap, status, risk and doctor. Every row has WhatsApp, **AI call** and view buttons; the AI call works for every patient, whatever their status. Clicking a row opens the patient drawer (history, notes, reassign doctor, create a login); clicking the dimmed area closes it. |
 | **Follow-up calendar** | Upcoming due dates across the clinic, so busy days are visible in advance. |
-| **Appointments** | Book, confirm, complete, cancel or mark appointments as missed. |
-| **No-show follow-ups** | Patients who missed a visit, with one-click rebooking. |
+| **Appointments** | Book, confirm, complete, cancel or mark appointments as missed. Booking a visit schedules its automatic AI call. |
 | **Tasks** | The care team's to-do list. Calls and patient requests create tasks automatically. |
-| **Outreach simulator** | Send WhatsApp reminders and run AI voice calls, simulated or real (see Bolna below). |
+| **Reception** | Today's arrivals: check patients in, mark no-shows and close visits. |
 | **Red flags & severe** | Patients with worsening symptoms or high risk, with review and task actions. |
-| **Lab tracker** | Outstanding investigations and reports waiting for review. |
 | **Patient progress** | How each patient is moving through follow-up over time. |
 | **Call analytics** | Reach rates, outcomes and drop-off reasons from AI calls. |
 | **Reports** | Summary reporting for clinic management. |
 | **Doctor KPIs** | Per-doctor follow-up performance. |
-| **Intake analysis** | Patterns in new registrations and care gaps. |
-| **Activity log** | A timestamped record of who did what (care team, doctor, patient, AI agent, system). |
-| **Notifications** | Alerts and insights, with acknowledge actions. |
-| **Register patient** | Add a new patient with their condition, doctor, care gap and due date. |
-| **All guides** | Built-in help for each part of the product. |
-| **Settings** | Clinic name, coordinator, reminder preferences, and data backup (export and import). |
+| **Register patient** | Add a new patient with their condition, doctor, care gap and due date. Optionally give them an email and password (with a "Make easy password" button); a share card then lets you copy the login or send it on WhatsApp. |
+| **Add doctor** | Add a doctor with name, specialty and phone. With an email and password they also get their own sign-in to the doctor dashboard. New doctors appear straight away in every doctor list (assigning patients, filters, KPIs, reports, the doctor dashboard). |
+| **Settings** | Clinic name, coordinator, reminder preferences, the verified phone numbers for real AI calls, and data backup (export and import). |
+
+The top bar also has the notifications bell (alerts and insights, with acknowledge actions). The WhatsApp and AI call windows open from any patient.
 
 ### Doctor dashboard
 
@@ -110,20 +109,22 @@ Focused on clinical decisions rather than admin:
 
 - **Urgent AI call red flags**: patients who reported worsening symptoms, with the call summary.
 - **Pending lab reports** to review, and **high-risk overdue follow-ups**.
-- **Today's schedule**, with "Visit done" and "No-show" actions.
-- **Weekly calendar** from 9 AM to 5 PM, with a mini month view, click-to-book and a quick-edit popover.
-- **Quick patient brief**: one click shows a patient's risk, last call, drop-off reason, pending tests and due date, and lets the doctor mark them reviewed, reschedule or manage medicines.
-- **Prescriptions**: the doctor assigns medicines to each patient (name, strength, and when to take it) or removes them. Patients without a saved prescription are marked "Not set", with the typical medicines for their condition offered as a starting point.
+- **Today's schedule**, with "Visit done" and "No-show" actions. Marking a visit done or a no-show cancels its AI call.
+- **Weekly calendar** covering the **whole day (12 AM to 12 AM)**. It scrolls inside the card, keeps the day names pinned, and opens at the current time. Includes a mini month view, click-to-book at any hour and a quick-edit popover. Visit times can be set to the minute with the time picker. Booking or moving a visit schedules the [automatic AI call](#automatic-call-2-minutes-before-a-visit).
+- **Quick patient brief**: one click shows a patient's risk, last call, drop-off reason, pending tests and due date, and lets the doctor mark them reviewed, reschedule, schedule an AI call at a chosen time, or manage medicines.
+- **Prescriptions**: the doctor assigns medicines to each patient (name, strength, and when to take it, with stock photos for common medicines) or removes them, and records the patient's **heart rate and blood pressure** in the same window. Patients without a saved prescription are marked "Not set", with the typical medicines for their condition offered as a starting point.
+- **Doctor picker**: a doctor who signs in lands on their own view (matched by name); the picker switches to another doctor's view.
 
 ### Patient dashboard
 
 A full-width view of one patient's care:
 
 - **Greeting and to-do count**, plus an urgent banner if their doctor has been alerted about their symptoms.
-- **Health readings** (heart rate, blood pressure, weekly doses). These are clearly labelled **sample data**; they are not connected to a device or medical records.
+- **Health readings**: the heart rate and blood pressure the doctor recorded at the last visit, and how many of today's medicines were taken. Until the doctor records a reading, the card says it will be added at the visit.
+- **Emergency** button: "Talk to a doctor now" alerts the care team and doctor straight away.
 - **Messages from the clinic**: the latest WhatsApp reminder, the outcome of the last check-in call, and a note about their doctor.
 - **Your medicines**: exactly what the doctor prescribed. The patient ticks each medicine once taken; ticks are saved per day and reset the next morning.
-- **Visit panel**: the doctor's photo, the visit details, and buttons to **confirm** or **reschedule**. Rescheduling opens a month calendar that only offers times the doctor has free.
+- **Visit panel**: the doctor's photo, the visit details, and buttons to **confirm** or **reschedule**. Rescheduling opens a month calendar (today included) with the doctor's free half-hour slots, plus **Pick an exact time**: any time of day to the minute, checked so it isn't already past and doesn't clash with the doctor's bookings. A patient's reschedule is sent as a request; it does **not** schedule an AI call (only staff bookings do).
 - **Request a call back** from the care team.
 
 ### Shared across all dashboards
@@ -136,11 +137,15 @@ A full-width view of one patient's care:
 
 ## Signing in and accounts
 
-Every page requires an account.
+Every dashboard requires an account.
 
-- Signed-out visitors are sent to **`/login`**. **`/signup`** creates a new account. After signing in, users return to the page they originally asked for (for example a shared link to `/doctor`).
+- Signed-out visitors see the **home page** at `/`. Its only call to action is a glowing **Log in** button (plus Log in in the top bar), which opens **`/login`**. The home page no longer links to sign up. After signing in, users return to the page they originally asked for (for example a shared link to `/doctor`).
+- The login page has one-click **demo accounts** for the care team, a doctor and a patient.
 - Accounts use **email and password** through Supabase Auth. "Forgot password?" sends a reset link by email, and the link opens a "choose a new password" screen.
-- On sign up the user picks **Care team**, **Doctor** or **Patient**. This choice only decides which dashboard opens first. It is **not** a permission and does not restrict what the user can see (see [Security model](#security-model)).
+- **Patient logins** are created by the care team, either on **Register patient** or later from the patient drawer. The account is confirmed straight away, gets the `patient` role and is linked to that patient record.
+- **Doctor logins** are created by the care team on **Add doctor**. Only care team accounts can do this.
+- Both run through the server function `/api/patient-account`, which holds the Supabase secret key (see [Environment variables](#environment-variables)).
+- **`/signup`** still exists for creating an account by hand. The role picked there (**Care team**, **Doctor** or **Patient**) is copied once into the account's `app_metadata` by a database trigger and decides which dashboard the user can open.
 - Depending on the Supabase project's settings, new users may need to confirm their email before their first sign in. The sign-up screen tells them when that is the case.
 - Signing out returns the user to `/login` and clears the clinic data from the screen.
 
@@ -161,11 +166,15 @@ Every page requires an account.
  └──────┼─────────────────────────────────────────────────────────────────────┘
         │ supabase-js (publishable key + user session)
         ▼
- ┌──────────────── Supabase ────────────────┐        ┌──── Vercel Function ────┐
- │  Auth      email/password accounts       │        │  /api/bolna             │
- │  Postgres  6 tables, Row Level Security  │        │  holds BOLNA_API_KEY,   │
- │  Realtime  row changes pushed to clients │        │  calls Bolna's API      │
- └──────────────────────────────────────────┘        └─────────────────────────┘
+ ┌──────────────── Supabase ────────────────┐        ┌──── Vercel Functions ──────────┐
+ │  Auth      email/password accounts       │        │  /api/bolna                    │
+ │  Postgres  6 tables, Row Level Security  │◀───────│    holds BOLNA_API_KEY, places │
+ │  Realtime  row changes pushed to clients │        │    and schedules AI calls      │
+ └──────────────────────────────────────────┘        │  /api/patient-account          │
+                                                     │    holds SUPABASE_SECRET_KEY,  │
+                                                     │    creates patient and doctor  │
+                                                     │    logins                      │
+                                                     └────────────────────────────────┘
 ```
 
 **How the sync layer works** (`src/lib/sync.js`):
@@ -188,19 +197,20 @@ All tables live in the `public` schema. Each row stores the app's full record in
 | `tasks` | `id`, `patient_id` → `patients`, `done` | Care team to-dos, including tasks created by AI calls and patient requests. |
 | `alerts` | `id`, `patient_id` → `patients`, `kind`, `ack` | Red flags and insights shown in notifications and the overview feed. |
 | `activity` | `id`, `patient_id` → `patients`, `seq` | The activity log; `seq` keeps newest-first order. The app keeps the latest 300 entries. |
-| `app_settings` | `id` (`'main'`) | Clinic settings and counters in a single row. |
+| `app_settings` | `id` (`'main'`) | Clinic settings and counters in a single row, including the doctors added on **Add doctor** (`settings.doctors`) and the live-call settings (`settings.liveCalls`: on/off and the verified phone numbers). |
 
 Every table also has `created_at` and `updated_at` (kept current by a trigger).
 
 ## Security model
 
-- **Row Level Security (RLS)** is enabled on every table.
-- Policies allow access only to **signed-in users** (the `authenticated` role). Requests made without a session, including anyone who only has the publishable key, are refused with "permission denied".
-- The browser only ever holds the **publishable key** and the signed-in user's session (in `sessionStorage`, cleared when the tab closes). No clinic data is stored on the device. The Supabase **secret / service_role** key is never used in frontend code.
-- The Bolna voice API key stays on the server inside the `/api/bolna` Vercel Function.
-- The role chosen at sign up is stored in the user's profile metadata and is used **only** to pick the first dashboard. It is never used for access decisions, because users can edit their own metadata.
+- **Row Level Security (RLS)** is enabled on every table. Requests made without a session, including anyone who only has the publishable key, are refused with "permission denied".
+- **Roles live in `app_metadata`** (`care`, `doctor` or `patient`), which users cannot edit themselves. A database trigger sets it when an account is created; logins made by the care team get their role from the server function.
+- **Patients see only their own record** (the patient row linked to their account and the rows that belong to it). Clinic staff (care team and doctors) see all clinic data.
+- The browser only ever holds the **publishable key** and the signed-in user's session (in `sessionStorage`, cleared when the tab closes). No clinic data is stored on the device.
+- **Secrets stay on the server.** The Supabase **secret / service_role** key is used only inside `/api/patient-account`, and the Bolna API key only inside `/api/bolna`. Both functions check the caller's session and role first: only staff can place calls or create patient logins, and only the care team can create doctor logins.
+- **Real calls only go to verified numbers.** `/api/bolna` refuses any number that is not on the verified list in Settings, and refuses all calls while live calls are switched off.
 
-> **Important:** at this stage, any signed-in user can read and change all clinic data, including someone who signed up as a "Patient". This is fine for a demo or a single trusted team, but not for real patient data. See [Known limitations and roadmap](#known-limitations-and-roadmap).
+> **Important:** every staff account can still read and change all clinic data, and a doctor is not limited to their own patients. That is fine for a demo or a single trusted team. See [Known limitations and roadmap](#known-limitations-and-roadmap).
 
 ## Getting started
 
@@ -226,13 +236,13 @@ Open http://localhost:5173. You will be sent to `/login`; create an account at `
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Starts the Vite dev server with hot reload. Also serves `/api/bolna` locally. |
+| `npm run dev` | Starts the Vite dev server with hot reload. Also serves `/api/bolna` and `/api/patient-account` locally (the same files Vercel runs). |
 | `npm run build` | Creates the production build in `dist/`. |
 | `npm run preview` | Serves the production build locally to check it before deploying. |
 
 ## Environment variables
 
-Create a `.env` file in the project root (it is ignored by git). `.env.example` lists every variable.
+Create a `.env` (or `.env.local`) file in the project root. Git ignores every `.env*` file. `.env.example` lists every variable.
 
 | Variable | Runs in | Required | Description |
 |---|---|---|---|
@@ -241,6 +251,9 @@ Create a `.env` file in the project root (it is ignored by git). `.env.example` 
 | `BOLNA_API_KEY` | Server only | No | Bolna API key, used to place real AI phone calls. |
 | `BOLNA_AGENT_ID` | Server only | No | The Bolna agent that makes the calls. |
 | `BOLNA_FROM_NUMBER` | Server only | No | Caller ID in E.164 format (e.g. `+9198XXXXXXXX`). Defaults to the Bolna account's number. |
+| `SUPABASE_SECRET_KEY` | Server only | For logins | The Supabase **secret** key (`sb_secret_…`, or the legacy service_role key). Used only by `/api/patient-account` to create patient and doctor logins. Without it, those screens show "Patient logins are not set up yet". |
+
+After adding or changing a server variable, restart `npm run dev`; on Vercel, redeploy.
 
 **Never** put the Supabase secret or service_role key in a variable starting with `VITE_`. Vite ships every `VITE_` variable to the browser, where anyone can read it.
 
@@ -263,9 +276,21 @@ Out of the box, the AI voice call is a realistic simulation. To place real calls
 
 1. Create a voice agent in the [Bolna](https://www.bolna.ai) dashboard and note its agent ID.
 2. Set `BOLNA_API_KEY` and `BOLNA_AGENT_ID` (and optionally `BOLNA_FROM_NUMBER`) in `.env` locally and in Vercel.
-3. In the AI call window, choose **Real phone call (Bolna)**, enter the number, and place the call. The app polls the call status, then logs the transcript, summary, recording and extracted fields through the same flow as simulated calls.
+3. In **Care team → Settings**, switch live calls on and add the **verified phone numbers** (the numbers your Bolna account is allowed to ring). Calls to any other number are refused.
+4. In the AI call window, choose **Real phone call (Bolna)** and place the call. The app polls the call status, then logs the transcript, summary, recording and extracted fields through the same flow as simulated calls.
 
-For the best results, give the Bolna agent a follow-up prompt that uses the variables Cura sends (`patient_name`, `doctor`, `condition`, `overdue_item`) and have it extract `reason`, `red_flag` and `preferred_date`, which Cura maps onto call outcomes.
+**The agent ("Priya from Cura AI")** speaks **English by default**: its speech recognition is set to English, it greets with "Hello! This is Priya calling from Cura AI.", and its prompt tells it to switch to Hindi only if the patient speaks Hindi or asks for it. Cura sends the variables `patient_name`, `first_name`, `doctor`, `condition` and `overdue_item`. Results come back through Bolna dispositions (`preferred_date`, `preferred_time`, `preferred_when_said`, `reason`, `red_flag`), which Cura maps onto call outcomes.
+
+**Calling hours:** the agent has **no calling-hours limit** on Bolna, so calls go out at any time of day. Bolna's limit applies to *scheduled* calls: with a 9 AM to 9 PM window set, a call scheduled for 11:48 PM would be moved to 9 AM the next day. If you set a window again, late-night demos will stop ringing.
+
+### Automatic call 2 minutes before a visit
+
+When the **doctor or care team** books or moves a visit (doctor calendar, Appointments, Reception, or a WhatsApp reschedule), Cura asks Bolna to call the patient **2 minutes before the visit**. Bolna holds the call and dials it itself, so nobody needs Cura open. For example, an 11:30 PM visit is called at 11:28 PM.
+
+- A visit booked **less than 3 minutes ahead** is called about **1 minute after booking**, so a demo never has to wait.
+- Each patient has one scheduled call. Moving the visit moves the call; marking it **Visit done**, **No-show** or **Cancelled** cancels it.
+- A reschedule made by the **patient** in the patient app does not schedule a call.
+- The call only rings if the patient's phone is on the verified list in Settings.
 
 ## Deploying to Vercel
 
@@ -276,7 +301,9 @@ For the best results, give the Bolna agent a follow-up prompt that uses the vari
 Notes:
 
 - `vercel.json` rewrites every path except `/api/*` to `index.html`, so `/login`, `/signup` and refreshed deep links load correctly.
-- `api/bolna.js` is deployed as a Vercel Function automatically.
+- `api/bolna.js` and `api/patient-account.js` are deployed as Vercel Functions automatically.
+- Pushing to `main` deploys production automatically (all work goes straight to `main`).
+- Set the server variables (`BOLNA_*`, `SUPABASE_SECRET_KEY`) for Production. A new variable only takes effect after the next deployment.
 - After deploying, set the Supabase Auth **Site URL** to the production address.
 
 ## Project structure
@@ -284,8 +311,11 @@ Notes:
 ```
 api/
   bolna.js                  Server proxy for Bolna voice calls (keeps the API key off the browser)
+  patient-account.js        Creates patient and doctor logins (keeps the Supabase secret key off the browser)
 public/
+  brand/                    Cura AI logo
   doctors/                  Doctor photo used on the patient dashboard (see CREDITS.md)
+  medicines/                Stock photos of common medicines
 src/
   main.jsx                  App entry: AuthProvider around the app
   App.jsx                   Auth gate (/login, /signup), top bar, role switcher, sync badge
@@ -300,6 +330,9 @@ src/
     medicines.js            Prescriptions and per-condition default medicines
     callScript.js           Simulated AI call scripts and WhatsApp message templates
     bolna.js                Browser client for /api/bolna
+    visitCalls.js           Automatic AI call 2 minutes before staff-booked visits
+    doctors.js              Clinic doctor list (built-in + added doctors), doctor-login client
+    patientAccount.js       Patient-login client for /api/patient-account
     utils.js, metrics.js    Date helpers and dashboard metrics
   data/
     seed.js                 15 demo patients, doctors, appointments, alerts and trend history
@@ -307,9 +340,10 @@ src/
     ui.jsx, kit.jsx         Shared UI: badges, modal, drawer, toasts, cards
     shell.jsx               Command palette, notifications bell, shortcuts help
     align/                  Align UI component library (button, input, select, modal, …)
-  care/                     Care Team dashboard and its pages
-  doctor/                   Doctor dashboard, weekly calendar, quick brief, medicines editor
-  patient/                  Patient dashboard and booking calendar
+  home/                     Public home page shown at /
+  care/                     Care Team dashboard and its pages (incl. AddDoctor.jsx, Registration.jsx)
+  doctor/                   Doctor dashboard, full-day weekly calendar, quick brief, medicines editor, schedule AI call
+  patient/                  Patient dashboard, booking calendar and the shared TimePicker
 ```
 
 ## Troubleshooting
@@ -325,11 +359,17 @@ src/
 | The live site skips the login page | The Supabase environment variables are not set in Vercel, so the app fell back to local demo mode. Add them and redeploy. |
 | A screen still shows old content after a deploy | Hard-refresh the page (`Ctrl + Shift + R`). |
 | Real calls fail with "BOLNA_API_KEY is not set" | Add the Bolna variables to `.env` (locally) or Vercel (live) and restart or redeploy. |
+| "Patient logins are not set up yet: add SUPABASE_SECRET_KEY on the server" | Add `SUPABASE_SECRET_KEY` to `.env.local` and restart `npm run dev`, or add it in Vercel and redeploy. The patient is still saved; create the login again from their patient window. |
+| A visit was booked but no AI call came | Check that it was booked by the doctor or care team (not the patient app), at least a minute ahead, that the patient's number is on the verified list in Settings, and that the visit wasn't marked Visit done, No-show or Cancelled before the call time. |
+| A late-night call moved to 9 AM the next day | A calling-hours window is set on the Bolna agent. Remove it (see [Real AI phone calls with Bolna](#real-ai-phone-calls-with-bolna-optional)). |
+| "That time has already passed today" when booking | The chosen time is earlier than now. Pick a time a few minutes ahead. |
 
 ## Known limitations and roadmap
 
-- **Per-role access control.** Today any signed-in user can see all clinic data. The next step is to assign roles centrally (for example in Supabase `app_metadata`, set by an admin), link patient accounts to their patient record, and tighten the RLS policies so that patients see only their own data and doctors see only their own patients.
-- **Health readings are sample data.** Heart rate, blood pressure and adherence on the patient dashboard are generated for demonstration and are labelled as such.
+- **Per-doctor access.** Roles are in `app_metadata` and patients see only their own record, but every staff account (care team or doctor) can still see and change all clinic data. The next step is to limit doctors to their own patients.
+- **Demo-friendly booking.** Visits can be booked at any time of day and the AI agent has no calling-hours limit, so the product can be demoed late at night. A real clinic would bring back clinic hours and a calling window.
+- **Patient-app reschedules don't trigger the automatic AI call.** Only bookings made by staff do.
+- **Added doctors can't be edited or removed** from the app yet.
 - **WhatsApp is simulated.** Reminders and replies are modelled in the app; connecting a WhatsApp Business provider is a future step.
 - **Shared demo reset.** "Reset demo data" replaces the shared database contents for every user and should be disabled in a real deployment.
 - **Social sign-in** (Google, Apple) is not configured yet.
