@@ -263,9 +263,8 @@ export default function Directory() {
                         </button>
                         <button
                           className="icon-btn icon-call"
-                          title={p.status === 'Overdue' ? 'Trigger AI call' : 'AI calls are for overdue patients'}
+                          title="Trigger AI call"
                           aria-label={`Trigger AI call to ${fullName(p)}`}
-                          disabled={p.status !== 'Overdue'}
                           onClick={() => care.openCall(p.id)}
                         >
                           <PhoneCall size={16} />

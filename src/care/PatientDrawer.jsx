@@ -64,7 +64,7 @@ export default function PatientDrawer({ id, onClose }) {
         <Btn variant="wa" onClick={() => care.openWhatsApp(p.id)}>
           <MessageCircle size={16} /> Send WhatsApp
         </Btn>
-        <Btn variant="primary" disabled={p.status !== 'Overdue'} onClick={() => care.openCall(p.id)} title={p.status === 'Overdue' ? '' : 'AI calls are for overdue patients'}>
+        <Btn variant="primary" onClick={() => care.openCall(p.id)}>
           <PhoneCall size={16} /> Trigger AI call
         </Btn>
         <Btn variant="ghost" onClick={() => setEditing((o) => !o)} aria-expanded={editing}>
