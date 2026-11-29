@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge } from 'lucide-react';
+import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge, Pencil } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
 import { riskScore } from '../lib/risk';
-import { fullName, fmtDate, fmtLongDate, daysOverdue } from '../lib/utils';
+import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO } from '../lib/utils';
 
 const TABS = ['Timeline', 'WhatsApp', 'AI call', 'Notes'];
 
@@ -14,6 +14,7 @@ export default function PatientDrawer({ id, onClose }) {
   const care = useCare();
   const [tab, setTab] = useState('Timeline');
   const [note, setNote] = useState('');
+  const [editing, setEditing] = useState(false);
   const p = state.patients.find((x) => x.id === id);
   if (!p) return null;
   const d = daysOverdue(p);
@@ -58,7 +59,12 @@ export default function PatientDrawer({ id, onClose }) {
         <Btn variant="primary" disabled={p.status !== 'Overdue'} onClick={() => care.openCall(p.id)} title={p.status === 'Overdue' ? '' : 'AI calls are for overdue patients'}>
           <PhoneCall size={16} /> Trigger AI call
         </Btn>
+        <Btn variant="ghost" onClick={() => setEditing((o) => !o)} aria-expanded={editing}>
+          <Pencil size={16} /> {editing ? 'Close editor' : 'Edit details'}
+        </Btn>
       </div>
+
+      {editing && <EditDetails p={p} onDone={() => setEditing(false)} />}
 
       <section className="risk-panel" aria-label="AI risk score">
         <div className="risk-top">
@@ -281,5 +287,111 @@ export default function PatientDrawer({ id, onClose }) {
         </div>
       )}
     </Drawer>
+  );
+}
+
+const GAPS = ['Missed Appointment', 'Pending Lab', 'Overdue Follow-up'];
+const BLOOD = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+const FIELDS = ['firstName', 'lastName', 'gender', 'age', 'bloodGroup', 'phone', 'emergency', 'condition', 'gapType', 'dueDate', 'pendingLab', 'remarks', 'city', 'area', 'pin'];
+const blank = (v) => (v === '—' || v == null ? '' : String(v)); // '—' is the "not given" placeholder
+
+// Inline form for the patient's personal, clinical and address details
+function EditDetails({ p, onDone }) {
+  const { dispatch, notify } = useApp();
+  const [f, setF] = useState(() => Object.fromEntries(FIELDS.map((k) => [k, blank(p[k])])));
+  const [errors, setErrors] = useState({});
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const save = (e) => {
+    e.preventDefault();
+    const err = {};
+    if (!f.firstName.trim()) err.firstName = 'Enter a first name';
+    if (f.phone.trim() && f.phone.replace(/\D/g, '').length < 10) err.phone = 'Enter a valid phone number';
+    if (!f.condition.trim()) err.condition = 'Enter the condition or diagnosis';
+    if (!f.dueDate) err.dueDate = 'Pick a due date';
+    if (f.gapType === 'Pending Lab' && !f.pendingLab.trim()) err.pendingLab = 'Name the pending test';
+    if (f.pin.trim() && !/^\d{6}$/.test(f.pin.trim())) err.pin = 'Pin code is 6 digits';
+    if (f.age !== '' && !(Number(f.age) >= 0 && Number(f.age) <= 120)) err.age = 'Age is 0 to 120';
+    setErrors(err);
+    if (Object.keys(err).length) return;
+    const t = (k) => f[k].trim();
+    dispatch({
+      type: 'EDIT_PATIENT',
+      id: p.id,
+      patch: {
+        firstName: t('firstName'),
+        lastName: t('lastName'),
+        gender: f.gender,
+        age: f.age === '' ? '' : Number(f.age),
+        bloodGroup: f.bloodGroup,
+        phone: t('phone') || '—',
+        emergency: t('emergency') || '—',
+        condition: t('condition'),
+        gapType: f.gapType,
+        dueDate: f.dueDate,
+        pendingLab: t('pendingLab'),
+        remarks: t('remarks'),
+        city: t('city') || '—',
+        area: t('area') || '—',
+        pin: t('pin'),
+      },
+    });
+    notify(`Details saved for ${t('firstName')}`);
+    onDone();
+  };
+
+  const field = (k, label, input, wide) => (
+    <label className={`field ${wide ? 'wide' : ''}`}>
+      <span>{label}</span>
+      {input}
+      {errors[k] && <small className="field-err">{errors[k]}</small>}
+    </label>
+  );
+
+  return (
+    <form className="edit-details" onSubmit={save} noValidate aria-label="Edit patient details">
+      <div className="form-grid">
+        {field('firstName', 'First name', <input value={f.firstName} onChange={set('firstName')} />)}
+        {field('lastName', 'Last name', <input value={f.lastName} onChange={set('lastName')} />)}
+        {field('gender', 'Gender', (
+          <Select value={f.gender} onChange={set('gender')}>
+            {!['Female', 'Male', 'Other'].includes(f.gender) && <option value="">Not given</option>}
+            <option>Female</option>
+            <option>Male</option>
+            <option>Other</option>
+          </Select>
+        ))}
+        {field('age', 'Age', <input type="number" min="0" max="120" value={f.age} onChange={set('age')} />)}
+        {field('bloodGroup', 'Blood group', (
+          <Select value={f.bloodGroup} onChange={set('bloodGroup')}>
+            {!BLOOD.includes(f.bloodGroup) && <option value="">Not given</option>}
+            {BLOOD.map((b) => <option key={b}>{b}</option>)}
+          </Select>
+        ))}
+        {field('phone', 'WhatsApp number', <input type="tel" value={f.phone} onChange={set('phone')} placeholder="+91 98765 43210" />)}
+        {field('emergency', 'Emergency number', <input type="tel" value={f.emergency} onChange={set('emergency')} />)}
+        {field('condition', 'Condition / diagnosis', <input value={f.condition} onChange={set('condition')} />)}
+        {field('gapType', 'Care gap', (
+          <Select value={f.gapType} onChange={set('gapType')}>
+            {GAPS.map((g) => <option key={g}>{g}</option>)}
+          </Select>
+        ))}
+        {field('dueDate', 'Due date', (
+          <>
+            <input type="date" value={f.dueDate} onChange={set('dueDate')} />
+            {f.dueDate && f.dueDate < todayISO() && (p.status === 'Due' || p.status === 'Overdue') && <small className="muted">Past date: the patient becomes overdue.</small>}
+          </>
+        ))}
+        {field('pendingLab', `Pending lab${f.gapType === 'Pending Lab' ? '' : ' (optional)'}`, <input value={f.pendingLab} onChange={set('pendingLab')} placeholder="HbA1c" />)}
+        {field('city', 'City', <input value={f.city} onChange={set('city')} />)}
+        {field('area', 'Area', <input value={f.area} onChange={set('area')} />)}
+        {field('pin', 'Pin code', <input inputMode="numeric" maxLength={6} value={f.pin} onChange={set('pin')} />)}
+        {field('remarks', 'Remarks', <textarea rows={2} value={f.remarks} onChange={set('remarks')} />, true)}
+      </div>
+      <div className="form-actions">
+        <Btn type="button" variant="ghost" onClick={onDone}>Cancel</Btn>
+        <Btn type="submit" variant="primary">Save details</Btn>
+      </div>
+    </form>
   );
 }

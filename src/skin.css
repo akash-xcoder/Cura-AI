@@ -2508,3 +2508,26 @@ button[role='combobox'] > span:first-child {
 .top-user-static:hover {
   background: transparent;
 }
+
+/* Patient drawer: edit details form */
+.edit-details {
+  margin: 0 0 16px;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.edit-details .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.edit-details .field.wide {
+  grid-column: 1 / -1;
+}
+.edit-details .form-actions {
+  margin-top: 12px;
+}
+@media (max-width: 520px) {
+  .edit-details .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

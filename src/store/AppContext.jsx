@@ -220,6 +220,19 @@ function base(state, action) {
         return addTimeline({ ...p, ...action.patch }, changes.join(', '), 'review');
       });
 
+    // Care team edits a patient's details from the drawer
+    case 'EDIT_PATIENT':
+      return updatePatient(state, action.id, (p) => {
+        const changed = Object.keys(action.patch).filter((k) => p[k] !== action.patch[k]);
+        if (changed.length === 0) return p;
+        const next = { ...p, ...action.patch };
+        // A new due date moves an open care gap between Due and Overdue
+        if (changed.includes('dueDate') && (p.status === 'Due' || p.status === 'Overdue')) {
+          next.status = next.dueDate < todayISO() ? 'Overdue' : 'Due';
+        }
+        return addTimeline(next, 'Patient details updated by the care team', 'review');
+      });
+
     case 'ADD_TASK':
       return { ...state, tasks: [newTask(action.task), ...state.tasks] };
 
@@ -377,6 +390,8 @@ function describe(action, prev, next) {
         .join(' and ');
       return ['Care team', `Changed ${name(id)}: ${what}`, id];
     }
+    case 'EDIT_PATIENT':
+      return ['Care team', `Updated details for ${name(id)}`, id];
     case 'ADD_TASK':
       return ['Care team', `Added a task: ${action.task.text}`, action.task.patientId || null];
     case 'TOGGLE_TASK': {
