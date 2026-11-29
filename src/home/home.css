@@ -648,3 +648,18 @@
     text-align: left;
   }
 }
+
+/* ===== Text selection ===== */
+/* Brand-tinted highlight everywhere on the homepage */
+.home ::selection {
+  background: rgba(103, 93, 255, 0.18);
+  color: var(--home-ink);
+}
+/* Gradient text is transparent (the gradient shows through it), so a selection made it
+   disappear into a blank box. Give selected gradient text a solid brand colour instead. */
+.home-hero h1 span::selection,
+.home-stat b::selection {
+  background: rgba(103, 93, 255, 0.18);
+  color: var(--home-brand);
+  -webkit-text-fill-color: var(--home-brand);
+}
