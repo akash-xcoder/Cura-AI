@@ -32,6 +32,8 @@ async function graph(path, init = {}) {
 // Meta's error codes, in words a care coordinator can act on
 function friendly(e = {}) {
   const sender = process.env.WHATSAPP_TEST_NUMBER || 'the clinic WhatsApp number';
+  if (e.code === 131031 || e.code === 141006 || e.code === 141010)
+    return "Meta has locked this WhatsApp account until the business setup is finished (business info, payment method, verification). Fix it in Meta Business Suite; Cura can't send until then.";
   if (e.code === 190) return 'The WhatsApp access token has expired. Generate a new one in Meta and update WHATSAPP_TOKEN.';
   if (e.code === 131047 || e.code === 131026)
     return `WhatsApp only allows a free-text message within 24 hours of the patient's last message. For testing, send "Hi" from the patient's phone to ${sender}, then try again.`;
@@ -109,6 +111,13 @@ async function sendText(body, token) {
   const live = await liveSettings(token);
   if (!live.enabled || !live.phone) throw fail('Live demo messages are switched off in Settings', 403);
   if (toWaId(live.phone) !== to) throw fail('Real WhatsApp messages can only go to the live demo number set in Settings', 403);
+  // Meta accepts a send even when the account can't deliver, then fails it seconds later. Ask first,
+  // so Cura never shows "Sent" for a message Meta will reject.
+  const health = await graph(`${id}?fields=health_status`).catch(() => null);
+  if (health?.health_status?.can_send_message === 'BLOCKED') {
+    const why = (health.health_status.entities || []).flatMap((e) => e.errors || []).filter((e) => !/SIP|calling/i.test(e.error_description || ''));
+    throw fail(`Meta is blocking sends from this WhatsApp account: ${why.map((e) => e.error_description).join(' ') || 'see WhatsApp Manager.'}`, 409);
+  }
   const r = await graph(`${id}/messages`, {
     method: 'POST',
     body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { preview_url: false, body: text } }),
