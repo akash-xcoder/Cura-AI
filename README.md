@@ -4,6 +4,8 @@
 
 Cura AI helps a clinic make sure that patients who should come back actually do. It watches for the moments where care usually breaks down (a missed appointment, a lab test that was never done, a follow-up visit that quietly slipped past its date), reaches out to the patient automatically, and puts the patients who need a human's attention in front of the right person at the right time.
 
+## Roles
+
 The product is built around three people who all work from the same live data:
 
 - **The care team** (coordinators, reception, nurses) runs the day-to-day follow-up work.
