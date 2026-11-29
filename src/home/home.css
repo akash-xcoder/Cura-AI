@@ -117,6 +117,60 @@
   background: var(--home-ink);
   color: #fff;
 }
+/* Hero Log in: moving violet-blue-pink gradient with a soft glow and a light sweep */
+.home-btn-glow {
+  position: relative;
+  gap: 10px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(110deg, #6d5dfc, #4f8bff, #b45cff, #ff6fb1, #6d5dfc);
+  background-size: 300% 100%;
+  animation: home-glow-shift 6s linear infinite;
+  box-shadow:
+    0 10px 30px -8px rgba(109, 93, 252, 0.75),
+    0 0 24px rgba(180, 92, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.home-btn-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: home-glow-sweep 3.2s ease-in-out infinite;
+}
+.home-btn-glow svg {
+  transition: transform 0.2s ease;
+}
+.home-btn-glow:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 36px -8px rgba(109, 93, 252, 0.85),
+    0 0 36px rgba(255, 111, 177, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.home-btn-glow:hover svg {
+  transform: translateX(4px);
+}
+.home-btn-glow:focus-visible {
+  outline: 3px solid rgba(109, 93, 252, 0.45);
+  outline-offset: 3px;
+}
+@keyframes home-glow-shift {
+  to { background-position: 300% 0; }
+}
+@keyframes home-glow-sweep {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-btn-glow,
+  .home-btn-glow::after { animation: none; }
+}
 .home-btn-light {
   background: #fff;
   color: var(--home-brand);

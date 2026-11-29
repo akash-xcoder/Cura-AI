@@ -1,4 +1,4 @@
-import { ShieldCheck, Plus, CalendarX2, FlaskConical, CalendarClock } from 'lucide-react';
+import { ShieldCheck, Plus, CalendarX2, FlaskConical, CalendarClock, ArrowRight } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import './home.css';
 
@@ -73,7 +73,10 @@ export default function HomePage({ onLogin }) {
           </div>
 
           <div className="home-hero-cta">
-            <button type="button" className="home-btn home-btn-outline home-btn-lg" onClick={onLogin}>Log in</button>
+            <button type="button" className="home-btn home-btn-glow home-btn-lg" onClick={onLogin}>
+              <span>Log in</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
           </div>
         </section>
 
