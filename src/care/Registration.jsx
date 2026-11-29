@@ -1,4 +1,4 @@
-import { Btn } from '../components/ui';
+import { Btn, Select } from '../components/ui';
 import { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
@@ -28,7 +28,7 @@ const EMPTY = {
 
 const GAP_OPTIONS = [
   { value: 'Missed Appointment', label: 'Appointment' },
-  { value: 'Pending Lab', label: 'Lab investigation' },
+  { value: 'Pending Lab', label: 'Lab test' },
   { value: 'Overdue Follow-up', label: 'Follow-up' },
 ];
 
@@ -120,11 +120,11 @@ export default function Registration({ onDone }) {
               <input value={f.lastName} onChange={set('lastName')} placeholder="Menon" />
             </Field>
             <Field label="Gender">
-              <select value={f.gender} onChange={set('gender')}>
+              <Select value={f.gender} onChange={set('gender')}>
                 <option>Female</option>
                 <option>Male</option>
                 <option>Other</option>
-              </select>
+              </Select>
             </Field>
             <Field label="Date of birth">
               <input type="date" value={f.dob} max={todayISO()} onChange={(e) => setF((x) => ({ ...x, dob: e.target.value, age: e.target.value ? String(ageFromDob(e.target.value)) : x.age }))} />
@@ -133,11 +133,11 @@ export default function Registration({ onDone }) {
               <input type="number" min="0" max="120" value={f.age} onChange={set('age')} placeholder="45" />
             </Field>
             <Field label="Blood group">
-              <select value={f.bloodGroup} onChange={set('bloodGroup')}>
+              <Select value={f.bloodGroup} onChange={set('bloodGroup')}>
                 {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((b) => (
                   <option key={b}>{b}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Contact / WhatsApp number" err={err('phone')}>
               <input type="tel" value={f.phone} onChange={set('phone')} placeholder="+91 98765 43210" />
@@ -152,13 +152,13 @@ export default function Registration({ onDone }) {
           <legend>Clinical & care gap</legend>
           <div className="form-grid">
             <Field label="Assigned doctor">
-              <select value={f.doctor} onChange={set('doctor')}>
+              <Select value={f.doctor} onChange={set('doctor')}>
                 {DOCTORS.map((d) => (
                   <option key={d.name} value={d.name}>
                     {d.name}, {d.specialty}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Condition / diagnosis" err={err('condition')}>
               <input value={f.condition} onChange={set('condition')} placeholder="Type 2 Diabetes" />

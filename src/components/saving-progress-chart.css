@@ -1,0 +1,221 @@
+/*
+ * Styles of the Saving Progress chart, ported from the mebius charts kit (Tailwind v4) to this app (Tailwind v3).
+ * The shared tokens, text styles, button and badge come from average-sales-chart.css; this file adds only what this
+ * chart needs, every class prefixed `mc-sp-` and scoped to `.mebius-chart`. The kit's green is the brand purple, its
+ * blue the app's --blue, its greys the app's ink scale and surfaces.
+ */
+
+@import './average-sales-chart.css';
+
+.mebius-chart {
+  /* kit Background/Disable (the empty bars, the neutral swatch) and Border/Soft (the dividers) */
+  --mc-sp-track: var(--surface-2, #f6f8fa);
+  --mc-sp-divider: var(--hair, rgba(26, 31, 54, 0.08));
+  /* kit Primary/Green 100: the bars on the way to an inspected one */
+  --mc-sp-way: color-mix(in srgb, var(--mc-accent) 28%, #ffffff);
+  /* kit Background/Loud and Surface/Muted: the dark tooltip */
+  --mc-sp-tip-bg: var(--ink, #1a1f36);
+  --mc-sp-tip-ring: color-mix(in srgb, var(--mc-sp-tip-bg), #ffffff 8%);
+}
+
+/* ---- title tile: the kit's green tile with a white sheen, an inner shadow and a darker inside stroke -------- */
+
+.mebius-chart .mc-sp-tile {
+  background-color: var(--mc-accent);
+  color: #ffffff;
+  box-shadow:
+    0 4px 4px -3px rgba(0, 0, 0, 0.16),
+    0 2px 4px rgba(1, 1, 1, 0.08);
+}
+.mebius-chart .mc-sp-tile svg {
+  width: 12px;
+  height: 12px;
+}
+.mebius-chart .mc-sp-tile-sheen {
+  top: -9px;
+  height: 17px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+}
+.mebius-chart .mc-sp-tile-shade {
+  border-radius: inherit;
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.08);
+}
+.mebius-chart .mc-sp-tile-stroke {
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, var(--mc-accent), color-mix(in srgb, var(--mc-accent), #000000 15%)) border-box;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* ---- text ---------------------------------------------------------------------------------------------------- */
+
+/* the line under the title; it wraps on a narrow card instead of the kit's truncation */
+.mebius-chart .mc-sp-subtitle {
+  line-height: 18px;
+}
+/* the kit's typo-heading-05-semibold */
+.mebius-chart .mc-sp-figure {
+  font-family: var(--mc-font);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+}
+/* the kit's green words ("3 days early") */
+.mebius-chart .mc-sp-accent {
+  color: var(--mc-accent);
+  transition: color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mebius-chart .mc-sp-divider {
+  height: 1px;
+  flex-shrink: 0;
+  transform-origin: left;
+  background: var(--mc-sp-divider);
+}
+
+/* ---- the meter ---------------------------------------------------------------------------------------------- */
+
+.mebius-chart .mc-sp-meter {
+  outline: none;
+  border-radius: 3px;
+}
+.mebius-chart .mc-sp-meter:focus-visible {
+  box-shadow: 0 0 0 2px var(--mc-ring);
+}
+/* the bars rise and drain from their bottom edge */
+.mebius-chart .mc-sp-track,
+.mebius-chart .mc-sp-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transition: fill 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-sp-track {
+  fill: var(--mc-sp-track);
+}
+.mebius-chart .mc-sp-track[data-way] {
+  fill: var(--mc-sp-way);
+}
+.mebius-chart .mc-sp-bar {
+  fill: var(--mc-accent);
+}
+.mebius-chart .mc-sp-bar:not([data-filled]) {
+  opacity: 0;
+}
+.mebius-chart .mc-sp-bar[data-after] {
+  fill: color-mix(in srgb, var(--mc-accent) 35%, transparent);
+}
+
+/* the dark tooltip over an inspected bar */
+.mebius-chart .mc-sp-tip {
+  background: var(--mc-sp-tip-bg);
+  /* Figma paints later effects on top; CSS paints the first shadow on top */
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, 0.24),
+    0 0 0 1px var(--mc-sp-tip-ring),
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.mebius-chart .mc-sp-tip[data-hidden] {
+  opacity: 0;
+}
+.mebius-chart .mc-sp-tip-label {
+  color: rgba(255, 255, 255, 0.72);
+}
+.mebius-chart .mc-sp-tip-value {
+  color: #ffffff;
+}
+
+/* ---- legend swatch (ChartSwatch) ------------------------------------------------------------------------------ */
+
+.mebius-chart .mc-sp-swatch {
+  background-color: var(--mc-sp-track);
+  box-shadow:
+    0 2px 4px rgba(9, 9, 11, 0.16),
+    0 1px 2px rgba(9, 9, 11, 0.08),
+    inset 0 1px 20px rgba(255, 255, 255, 0.16);
+}
+.mebius-chart .mc-sp-swatch[data-tone='brand'] {
+  background-color: var(--mc-accent);
+}
+.mebius-chart .mc-sp-swatch[data-tone='green'] {
+  background-color: var(--green, #228403);
+}
+.mebius-chart .mc-sp-swatch[data-tone='red'] {
+  background-color: var(--red, #df1b41);
+}
+.mebius-chart .mc-sp-swatch[data-tone='amber'] {
+  background-color: var(--amber, #c84801);
+}
+.mebius-chart .mc-sp-swatch[data-tone='blue'] {
+  background-color: var(--blue, #0570de);
+}
+
+/* ---- the stats under the meter ---------------------------------------------------------------------------------- */
+
+/*
+ * Spread across the card with 1 × 40 dividers between them while they fit on one line (the chart measures them);
+ * otherwise a two-column grid without the dividers, its labels free to wrap, so four stats make two rows.
+ */
+.mebius-chart .mc-sp-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.mebius-chart .mc-sp-stats[data-layout='grid'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 24px;
+}
+.mebius-chart .mc-sp-stats[data-layout='grid'] .mc-sp-stat-divider {
+  display: none;
+}
+.mebius-chart .mc-sp-stat-divider {
+  width: 1px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  transform-origin: center;
+  background: var(--mc-sp-divider);
+}
+/* 20px lines (pulled in so a one-line label is as tall as the kit's); the swatch sits on the first line */
+.mebius-chart .mc-sp-stat-label {
+  margin-block: -2px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.mebius-chart .mc-sp-stats[data-layout='grid'] .mc-sp-stat-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mebius-chart .mc-sp-stat-swatch {
+  margin-top: 5px;
+}
+.mebius-chart .mc-sp-stat-value {
+  white-space: nowrap;
+}
+.mebius-chart .mc-sp-stats[data-layout='grid'] .mc-sp-stat-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* the invisible copy of the stats on one line, measured to choose the layout */
+.mebius-chart .mc-sp-stats-sizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mebius-chart .mc-sp-accent,
+  .mebius-chart .mc-sp-track,
+  .mebius-chart .mc-sp-bar {
+    transition: none;
+  }
+}

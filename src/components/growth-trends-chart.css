@@ -1,0 +1,126 @@
+/*
+ * Styles of the Growth Trends chart, ported from the mebius charts kit (Tailwind v4) to this app (Tailwind v3).
+ * The shared `.mebius-chart` tokens, text styles, button and colour classes come from average-sales-chart.css;
+ * this file adds only the chart's own rules, all prefixed `mc-gt-`.
+ *
+ * Recoloured for Cura AI: the kit gives each panel a fixed colour (green, purple, orange). Here a row is coloured by
+ * whether its latest change is good (the app's --green), bad (--red) or flat (--brand); the panel's `data-tone`
+ * sets --mc-gt-tone / --mc-gt-tone-soft and the bars, the badge and the focus ring read them.
+ */
+
+@import './average-sales-chart.css';
+
+/* ---- card and panels ---------------------------------------------------------------------------------------- */
+
+/* the kit's grey card (Surface/Disable) with white panels 6px apart */
+.mebius-chart.mc-card.mc-gt-card {
+  background: var(--surface-2, #f6f8fa);
+}
+
+.mebius-chart .mc-gt-header {
+  padding: 0 4px 8px;
+}
+
+.mebius-chart .mc-gt-panel {
+  --mc-gt-tone: var(--brand, #675dff);
+  --mc-gt-tone-soft: var(--brand-soft, #f5f4ff);
+  /* the open button's focus ring: the row's colour at 40%, as the kit's per-colour rings */
+  --mc-ring: color-mix(in srgb, var(--mc-gt-tone) 40%, transparent);
+  /* the body lays itself out from the panel's own width (the kit's @container) */
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--mc-surface);
+}
+.mebius-chart .mc-gt-panel[data-tone='good'] {
+  --mc-gt-tone: var(--green, #228403);
+  --mc-gt-tone-soft: var(--green-soft, #d7f7c2);
+}
+.mebius-chart .mc-gt-panel[data-tone='bad'] {
+  --mc-gt-tone: var(--red, #df1b41);
+  --mc-gt-tone-soft: var(--red-soft, #ffe7f2);
+}
+
+/* the row's heading: up to two lines (clinic titles are longer than the kit's), then an ellipsis */
+.mebius-chart .mc-gt-heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--mc-font);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+/* ---- body: the figures on the left, the bars on the right ---------------------------------------------------- */
+
+/*
+ * Side by side while both fit (figures at least 132px, bars at least 96px: a 340px card still has them in one row);
+ * narrower, the bars wrap under the figures. On a wide panel the figures keep the kit's 293px column.
+ */
+.mebius-chart .mc-gt-body {
+  column-gap: 16px;
+  row-gap: 20px;
+  align-items: stretch;
+}
+.mebius-chart .mc-gt-figures {
+  flex: 1 1 132px;
+  min-width: 0;
+}
+.mebius-chart .mc-gt-plot {
+  flex: 1 1 96px;
+  min-width: 96px;
+  align-self: flex-end;
+}
+@container (min-width: 34rem) {
+  .mebius-chart .mc-gt-figures {
+    flex: 0 0 293px;
+  }
+  .mebius-chart .mc-gt-plot {
+    flex: 1 1 0;
+  }
+}
+
+/* the caption under the figure may wrap (the kit keeps it on one line) */
+.mebius-chart .mc-gt-caption {
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.mebius-chart .mc-gt-note {
+  overflow: hidden;
+  padding-block: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the kit's change badge, in the row's colour */
+.mebius-chart .mc-gt-badge {
+  background-color: var(--mc-gt-tone-soft);
+  color: var(--mc-gt-tone);
+  transition:
+    background-color 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---- bars: a solid 2px cap over a body fading from 40% of the colour to nothing -------------------------------- */
+
+.mebius-chart .mc-gt-cap {
+  fill: var(--mc-gt-tone);
+  transition: fill 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-gt-stop {
+  stop-color: var(--mc-gt-tone);
+  transition: stop-color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---- reduced motion: the CSS transitions; the anime.js animations are skipped in JS (useReducedMotion) ------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mebius-chart .mc-gt-badge,
+  .mebius-chart .mc-gt-cap,
+  .mebius-chart .mc-gt-stop {
+    transition: none;
+  }
+}

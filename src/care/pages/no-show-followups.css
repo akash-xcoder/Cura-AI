@@ -1,0 +1,311 @@
+/* No-show follow-ups. Every class is prefixed with nsf-. */
+
+.nsf-empty {
+  border-top: 1px solid var(--hair);
+}
+
+/* The list lays itself out from its own width, not the window's */
+.nsf-wrap {
+  container-type: inline-size;
+  container-name: nsf;
+  border-top: 1px solid var(--hair);
+}
+.nsf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Column headings, only shown in the one-line layout */
+.nsf-cols {
+  display: none;
+}
+
+/* ---- Narrow (default): patient, then the facts, then the actions ---- */
+.nsf-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.nsf-row:first-child {
+  border-top: 0;
+}
+.nsf-row:hover {
+  background: var(--brand-soft);
+}
+
+.nsf-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.nsf-who {
+  grid-area: who;
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nsf-who:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.nsf-who > span:last-child {
+  min-width: 0;
+}
+.nsf-who b {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.nsf-who small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+.nsf-who:hover b {
+  color: var(--brand);
+}
+
+.nsf-risk {
+  grid-area: risk;
+  flex: none;
+  display: flex;
+  min-width: 0;
+}
+
+.nsf-facts {
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'missed next'
+    'contact contact';
+  align-items: start;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  transition: background-color 0.15s ease;
+}
+.nsf-row:hover .nsf-facts {
+  background: #fff;
+}
+
+.nsf-missed {
+  grid-area: missed;
+  min-width: 0;
+}
+.nsf-next {
+  grid-area: next;
+  min-width: 0;
+}
+.nsf-missed b,
+.nsf-next b {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.nsf-missed small,
+.nsf-next small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+.nsf-missed small.nsf-repeat {
+  color: var(--amber-ink);
+  font-weight: 500;
+}
+.nsf-none {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nsf-contact {
+  grid-area: contact;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.nsf-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  max-width: 100%;
+  min-height: 20px;
+}
+.nsf-key {
+  flex: none;
+  width: 58px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 20px;
+}
+.nsf-reason {
+  max-width: 100%;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.nsf-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* ---- Medium: actions sit beside the name, facts in three columns ---- */
+@container nsf (min-width: 680px) {
+  .nsf-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head actions'
+      'facts facts';
+    align-items: center;
+    gap: 12px 16px;
+  }
+  .nsf-facts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas: 'missed contact next';
+  }
+  .nsf-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* ---- Wide: one line per patient under column headings ---- */
+@container nsf (min-width: 1100px) {
+  .nsf-cols,
+  .nsf-row {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) 128px minmax(188px, 1.1fr) 112px 108px 296px;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .nsf-cols {
+    min-height: 38px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--hair);
+    background: var(--surface-2);
+    color: var(--ink-3);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .nsf-row {
+    grid-template-areas: 'who missed contact next risk actions';
+    padding: 12px 16px;
+  }
+  .nsf-head,
+  .nsf-facts {
+    display: contents;
+  }
+}
+
+/* ---- Rebook form ---- */
+.nsf-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+.nsf-form .nsf-wide {
+  grid-column: 1 / -1;
+}
+.nsf-form input {
+  width: 100%;
+  min-width: 0;
+}
+.nsf-form-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.nsf-form-who > span:last-child {
+  min-width: 0;
+}
+.nsf-form-who b {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.nsf-form-who small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+.nsf-hint,
+.nsf-clash {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nsf-hint {
+  color: var(--ink-3);
+}
+.nsf-clash {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+}
+
+@media (max-width: 480px) {
+  .nsf-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsf-row,
+  .nsf-facts {
+    transition: none;
+  }
+}

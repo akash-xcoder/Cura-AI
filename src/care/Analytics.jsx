@@ -1,9 +1,10 @@
 import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar, Cell } from 'recharts';
 import { useApp } from '../store/AppContext';
-import { computeMetrics } from '../lib/metrics';
-import { HISTORY, MONTHS } from '../data/seed';
+import { computeMetrics, pipeline, byDoctor } from '../lib/metrics';
+import { HISTORY, MONTHS, DOCTORS } from '../data/seed';
 import { OutcomePill } from '../components/ui';
 import { DROP_OFF_REASONS } from '../lib/utils';
+import { AverageSalesChart } from '@/components/average-sales-chart';
 
 function series(hist, live) {
   return MONTHS.map((m, i) => ({ month: m, value: i < hist.length ? hist[i] : live }));
@@ -23,6 +24,20 @@ export default function Analytics() {
   const m = computeMetrics(state);
 
   const reasonData = DROP_OFF_REASONS.map((r) => ({ reason: r, count: m.reasons[r] || 0 }));
+  const stages = pipeline(state);
+  // Six months of the back-in-care rate for the 3D chart: five from history, the current month live
+  const now = new Date();
+  const returnTrend = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    const live = i === 5;
+    return {
+      month,
+      value: live ? m.returnedPct : HISTORY.returnedPct[i],
+      note: live ? `${m.returned} of ${m.called} called patients are back in care this month` : 'Share of called patients who came back within 15 days',
+    };
+  });
+  const doctors = byDoctor(state, DOCTORS);
 
   return (
     <div className="page">
@@ -32,6 +47,16 @@ export default function Analytics() {
           <p className="muted">How overdue patients are reached and brought back. The current month updates live as calls complete.</p>
         </div>
       </header>
+
+      <AverageSalesChart
+        title="Back in care after an AI call"
+        valueLabel="Returned within 15 days"
+        data={returnTrend}
+        formatValue={(v) => `${Math.round(v)}%`}
+        formatCompact={(v) => `${Math.round(v)}%`}
+        showChange={false}
+        plotHeight={200}
+      />
 
       <div className="analytics-grid">
         <MetricCard
@@ -83,12 +108,69 @@ export default function Analytics() {
         />
       </div>
 
+      <div className="grid-2">
+        <article className="card">
+          <header className="card-head">
+            <h2>Outreach pipeline</h2>
+            <span className="muted small">Share of all {m.total} patients</span>
+          </header>
+          <ul className="pipeline">
+            {stages.map((st) => (
+              <li key={st.label}>
+                <span className="pipe-label">{st.label}</span>
+                <span className="pipe-bar">
+                  <i style={{ width: `${Math.max(st.pct, 2)}%` }} />
+                </span>
+                <b>{st.count}</b>
+                <small className="muted">{st.pct}%</small>
+              </li>
+            ))}
+          </ul>
+        </article>
+
+        <article className="card table-card">
+          <header className="card-head card-head-pad">
+            <h2>By doctor</h2>
+            <span className="muted small">Live from the patient list</span>
+          </header>
+          <div className="table-scroll">
+            <table className="ptable ptable-compact">
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th className="num">Patients</th>
+                  <th className="num">Overdue</th>
+                  <th className="num">Red flags</th>
+                  <th className="num">AI calls</th>
+                  <th className="num">Back in care</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doctors.map((d) => (
+                  <tr key={d.name}>
+                    <td>
+                      <b>{d.name}</b>
+                      <small className="muted block">{d.specialty}</small>
+                    </td>
+                    <td className="num">{d.patients}</td>
+                    <td className={`num ${d.overdue ? 'text-red' : ''}`}>{d.overdue}</td>
+                    <td className={`num ${d.redFlags ? 'text-red' : ''}`}>{d.redFlags}</td>
+                    <td className="num">{d.called}</td>
+                    <td className="num">{d.backPct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
       <article className="card">
         <header className="card-head">
           <h2>Drop-off reasons from AI calls</h2>
           <span className="muted small">{m.called} calls with a logged reason</span>
         </header>
-        <div style={{ width: '100%', height: 240 }}>
+        <div style={{ height: 240 }}>
           <ResponsiveContainer>
             <BarChart data={reasonData} layout="vertical" margin={{ left: 24, right: 24 }}>
               <CartesianGrid horizontal={false} stroke="var(--line)" />

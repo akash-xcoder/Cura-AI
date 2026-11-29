@@ -1440,7 +1440,8 @@ textarea:focus {
   gap: 4px;
   align-items: flex-start;
 }
-.extract span {
+/* Label only: a bare ".extract span" also recoloured the status pill and its dot */
+.extract > div > span:first-child {
   font-size: 0.74rem;
   color: var(--ink-3);
   font-weight: 600;
@@ -2495,3 +2496,127 @@ input:focus, select:focus, textarea:focus { border-color: transparent; box-shado
   :root:not([data-theme='light']) .card,
   :root:not([data-theme='light']) .kpi-strip { background: var(--surface); }
 }
+
+/* ======================================================================
+   Stripe Dashboard pass 2 — white canvas, flat hairline surfaces
+   ====================================================================== */
+:root { --canvas: #ffffff; --hover: #f6f8fa; }
+body { background: #fff; }
+
+/* Shell */
+.topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 24px; }
+.workspace { grid-template-columns: 240px 1fr; }
+.sidebar { background: #fff; border-right: 1px solid var(--line); padding: 20px 12px; }
+.side-link { padding: 7px 10px; }
+.side-link.active { background: var(--hover); color: var(--brand); }
+.side-count { background: transparent; color: var(--red); }
+.sidebar-foot { border-top: 0; background: var(--hover); border-radius: var(--r-lg); padding: 12px; margin: auto 2px 0; }
+.role-switch { background: var(--hover); border: 0; }
+.role-switch button.active { color: var(--brand); }
+.role-switch button.active svg { color: var(--brand); }
+
+/* Page header — Stripe page title */
+.page { padding: 28px 48px 64px; gap: 32px; max-width: 1280px; }
+.page-head h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.022em; }
+.page-head p { font-size: 0.9375rem; margin-top: 6px; }
+
+/* Cards — flat with hairline border, no drop shadow */
+.card, .kpi-strip { box-shadow: none; border: 1px solid var(--line); border-radius: 10px; }
+.card-head { margin-bottom: 16px; }
+.card-head h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Metrics — Stripe "Today" tiles: label above, big number below */
+.kpi {
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'icon label' 'value value';
+  row-gap: 10px;
+  column-gap: 8px;
+  padding: 20px 24px;
+  align-items: center;
+}
+.kpi-icon { grid-area: icon; grid-row: auto; width: 22px; height: 22px; border-radius: 6px; background: transparent; }
+.kpi-icon svg { width: 16px; height: 16px; }
+.kpi-label { grid-area: label; font-size: 0.875rem; font-weight: 500; color: var(--ink-2); }
+.kpi-label small { display: inline; margin-left: 4px; color: var(--ink-3); font-size: 0.8125rem; }
+.kpi-value { grid-area: value; font-size: 2rem; font-weight: 600; letter-spacing: -0.025em; }
+button.kpi:hover { background: var(--hover); }
+
+/* Risk legend — plain rows with hairlines */
+.risk-legend { gap: 0; }
+.risk-legend li { background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); padding: 12px 4px; }
+.risk-legend li:last-child { border-bottom: 0; }
+.risk-name { font-weight: 500; }
+.risk-legend b { font-weight: 600; }
+
+/* Alerts — Stripe notice style */
+.alert { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.alert-redflag { background: #fff; border-color: var(--line); box-shadow: inset 3px 0 0 var(--red); }
+.alert-redflag .alert-icon { background: var(--red-soft); color: var(--red); }
+.alert-body p { color: var(--ink); }
+.alert-body .muted, .alert-body small { color: var(--ink-3); }
+
+/* Lists & tables */
+.queue li, .out-list li { padding: 14px 4px; border-top-color: var(--line); }
+.queue li:hover, .out-list li:hover { background: var(--hover); }
+.overdue-days { font-weight: 500; font-size: 0.8125rem; }
+.ptable th { border-bottom: 1px solid var(--line); border-top: 0; }
+.ptable tr:hover td { background: var(--hover); }
+.ptable .row-flag td { background: #fff; }
+.toolbar { border-bottom: 1px solid var(--line); }
+
+/* Avatars — Stripe neutral initials */
+.avatar { background: var(--hover) !important; color: var(--ink-2) !important; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Empty states */
+.empty { background: #fff; border: 1px dashed var(--line-2); }
+.card.table-card { padding: 0; }
+.table-card .toolbar { padding: 16px 20px; }
+.ptable th:first-child, .ptable td:first-child { padding-left: 20px; }
+.ptable td { padding-top: 12px; padding-bottom: 12px; }
+.ptable td .text-red, .ptable td b.text-red, .ptable .due-over { font-weight: 500; }
+.ptable td b.text-red { white-space: nowrap; font-size: 0.875rem; }
+.ptable td:first-child { min-width: 240px; }
+.ptable td:first-child .who b, .ptable td:first-child small { white-space: nowrap; }
+.page { max-width: 1440px; }
+
+/* ===== Stripe list view (tables & badges) ===== */
+.stripe-badge {
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.pill-muted { color: var(--ink-3); font-size: 0.8125rem; white-space: nowrap; }
+
+.ptable { font-size: 0.875rem; }
+.ptable th { height: 36px; padding: 0 12px; color: var(--ink-3); }
+.ptable td { padding: 10px 12px; color: var(--ink-2); }
+.ptable td:first-child, .ptable th:first-child { padding-left: 20px; }
+.ptable td:last-child, .ptable th:last-child { padding-right: 20px; }
+.ptable tbody tr { transition: background 0.08s; }
+.ptable tbody tr:hover td { background: #f8fafc; }
+.ptable tbody tr:last-child td { border-bottom: 0; }
+.ptable .who { gap: 10px; }
+.ptable .who b { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.ptable .who small { font-size: 0.8125rem; color: var(--ink-3); }
+.ptable small.block { font-size: 0.75rem; color: var(--ink-3); margin-top: 2px; }
+.ptable td b { font-weight: 500; color: var(--ink); }
+.ptable td b.text-red { color: var(--red); font-weight: 500; }
+.ptable .gap-tag { color: var(--ink); font-weight: 500; font-size: 0.8125rem; }
+.ptable .row-flag td:first-child { box-shadow: inset 2px 0 0 var(--red); }
+
+/* Row actions — quiet icon buttons, Stripe style */
+.ptable .row-actions { gap: 2px; justify-content: flex-end; }
+.ptable .icon-btn {
+  box-shadow: none; border: 0; background: transparent;
+  width: 28px; height: 28px; border-radius: 6px; color: var(--ink-3);
+}
+.ptable .icon-btn:hover:not(:disabled) { background: var(--line); color: var(--ink); }
+.ptable .icon-btn.icon-wa { color: #128c4a; }
+.ptable .icon-btn.icon-call { color: var(--brand); }
+.ptable .icon-btn:disabled { opacity: 0.3; }
+.ptable tbody tr:not(:hover) .icon-btn:not(.icon-wa):not(.icon-call) { color: var(--ink-3); }

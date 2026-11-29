@@ -1,16 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PhoneCall, PhoneOff, Bot, User, Siren, Sparkles } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import { Modal, Avatar, CallPill, Btn } from '../components/ui';
-import { buildCall } from '../lib/callScript';
+import { Modal, Avatar, CallPill, Btn, Select } from '../components/ui';
+import { buildCall, defaultScenario, gapPhrase } from '../lib/callScript';
+import { startBolnaCall, getBolnaCall, parseTranscript, toExtracted, FINAL } from '../lib/bolna';
 import { fullName, DROP_OFF_REASONS, fmtLongDate } from '../lib/utils';
-
-function defaultScenario(p) {
-  if (p.call?.reason) return p.call.reason;
-  if (p.gapType === 'Pending Lab') return 'Pending Labs';
-  const i = p.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
-  return DROP_OFF_REASONS[i % DROP_OFF_REASONS.length];
-}
 
 export default function CallSimulator({ id, onClose }) {
   const { state, dispatch, notify } = useApp();
@@ -21,6 +15,11 @@ export default function CallSimulator({ id, onClose }) {
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState(null);
   const scroller = useRef(null);
+  // Real call via Bolna
+  const [mode, setMode] = useState('sim');
+  const [phone, setPhone] = useState(p?.phone || '');
+  const [real, setReal] = useState(null); // { executionId, status, transcript[], error }
+  const [dialing, setDialing] = useState(false);
 
   const call = useMemo(() => (p ? buildCall(p, scenario) : null), [p?.id, scenario]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -37,14 +36,65 @@ export default function CallSimulator({ id, onClose }) {
     return () => clearInterval(t);
   }, [phase]);
 
+  // Poll the Bolna execution until it reaches a final status
+  useEffect(() => {
+    if (mode !== 'real' || phase !== 'live' || !real?.executionId) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const exec = await getBolnaCall(real.executionId);
+        if (stop) return;
+        const transcript = parseTranscript(exec.transcript);
+        setReal((r) => ({ ...r, status: exec.status, transcript, error: exec.error }));
+        if (FINAL.includes(exec.status)) {
+          const extracted = toExtracted(exec);
+          dispatch({ type: 'COMPLETE_CALL', id, transcript, extracted });
+          setResult(extracted);
+          setPhase('done');
+          if (extracted.redFlag) notify(`Red flag: ${p.doctor} alerted about ${p.firstName}`, 'red');
+          else notify(`Call ${exec.status} — ${extracted.outcome}`);
+          return;
+        }
+      } catch (e) {
+        if (!stop) setReal((r) => ({ ...r, error: e.message }));
+      }
+      if (!stop) timer = setTimeout(tick, 3000);
+    };
+    let timer = setTimeout(tick, 2000);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [mode, phase, real?.executionId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
   }, [shown, phase]);
 
   if (!p) return null;
-  const lines = call.transcript.slice(0, shown);
-  const speaking = phase === 'live' && shown < call.transcript.length ? call.transcript[shown]?.s : null;
-  const finished = shown >= call.transcript.length;
+  const isReal = mode === 'real';
+  const lines = isReal ? real?.transcript || [] : call.transcript.slice(0, shown);
+  const speaking = isReal ? (phase === 'live' && real?.status === 'in-progress' ? 'ai' : null) : phase === 'live' && shown < call.transcript.length ? call.transcript[shown]?.s : null;
+  const finished = isReal ? FINAL.includes(real?.status) : shown >= call.transcript.length;
+
+  const dial = async () => {
+    setDialing(true);
+    try {
+      const r = await startBolnaCall(phone, {
+        patient_name: fullName(p),
+        first_name: p.firstName,
+        doctor: p.doctor,
+        condition: p.condition,
+        overdue_item: gapPhrase(p),
+      });
+      setReal({ executionId: r.executionId, status: r.status || 'queued', transcript: [], error: null });
+      setPhase('live');
+    } catch (e) {
+      notify(e.message, 'red');
+    } finally {
+      setDialing(false);
+    }
+  };
 
   const complete = () => {
     setShown(call.transcript.length);
@@ -69,7 +119,7 @@ export default function CallSimulator({ id, onClose }) {
         </div>
         <span className="call-status">
           {phase === 'setup' && 'Ready to dial'}
-          {phase === 'live' && (finished ? 'Call ended' : `On call ${mmss}`)}
+          {phase === 'live' && (isReal ? `Bolna: ${real?.status || 'queued'} · ${mmss}` : finished ? 'Call ended' : `On call ${mmss}`)}
           {phase === 'done' && 'Data extracted'}
         </span>
       </div>
@@ -77,17 +127,39 @@ export default function CallSimulator({ id, onClose }) {
       {phase === 'setup' && (
         <div className="sim-box">
           <label className="field">
+            <span>Call type</span>
+            <Select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="sim">Simulated (demo)</option>
+              <option value="real">Real phone call (Bolna)</option>
+            </Select>
+          </label>
+          {isReal ? (
+            <>
+              <label className="field">
+                <span>Phone number to dial</span>
+                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+919876543210" inputMode="tel" />
+              </label>
+              <p className="small muted">Places a live call through the Bolna voice agent. The transcript and extracted fields are logged when the call ends.</p>
+              <Btn variant="primary" block onClick={dial} disabled={dialing || !phone.trim()}>
+                <PhoneCall size={16} /> {dialing ? 'Dialing…' : 'Place real call'}
+              </Btn>
+            </>
+          ) : (
+          <>
+          <label className="field">
             <span>Patient response to simulate</span>
-            <select value={scenario} onChange={(e) => setScenario(e.target.value)}>
+            <Select value={scenario} onChange={(e) => setScenario(e.target.value)}>
               {DROP_OFF_REASONS.map((r) => (
                 <option key={r}>{r}</option>
               ))}
-            </select>
+            </Select>
           </label>
           <p className="small muted">The AI agent reminds the patient, asks why they dropped off and screens for warning symptoms. Choose “Symptoms Worsened” to see a red-flag escalation.</p>
           <Btn variant="primary" block onClick={() => setPhase('live')}>
             <PhoneCall size={16} /> Start call
           </Btn>
+          </>
+          )}
         </div>
       )}
 
@@ -98,7 +170,8 @@ export default function CallSimulator({ id, onClose }) {
               <span key={i} style={{ animationDelay: `${(i % 9) * 0.09}s` }} />
             ))}
           </div>
-          <p className="speaking small muted">{speaking === 'ai' ? 'Cura AI is speaking' : speaking === 'patient' ? `${p.firstName} is speaking` : finished ? 'Conversation finished' : 'Connecting'}</p>
+          {isReal && real?.error && <p className="small text-red">{real.error}</p>}
+          <p className="speaking small muted">{isReal && !finished ? (lines.length ? 'Live transcript updates as Bolna reports it' : 'Waiting for Bolna, the transcript appears when the call ends') : speaking === 'ai' ? 'Cura AI is speaking' : speaking === 'patient' ? `${p.firstName} is speaking` : finished ? 'Conversation finished' : 'Connecting'}</p>
 
           <div className="transcript live" ref={scroller}>
             {lines.map((l, i) => (
@@ -113,7 +186,7 @@ export default function CallSimulator({ id, onClose }) {
         </>
       )}
 
-      {phase === 'live' && (
+      {phase === 'live' && !isReal && (
         <Btn variant={finished ? 'primary' : 'dark'} block onClick={complete}>
           <PhoneOff size={16} /> Complete call & extract data
         </Btn>
@@ -142,6 +215,8 @@ export default function CallSimulator({ id, onClose }) {
               <b>{result.preferredDate ? fmtLongDate(result.preferredDate) : 'Not given'}</b>
             </div>
           </div>
+          {result.summary && result.source === 'bolna' && <p className="small">{result.summary}</p>}
+          {result.recordingUrl && <audio controls src={result.recordingUrl} style={{ width: '100%' }} />}
           {result.redFlag ? (
             <div className="banner banner-red">
               <Siren size={16} /> <b>Critical escalation sent to {p.doctor}.</b> The patient has been moved to high risk and appears in the doctor’s urgent panel.

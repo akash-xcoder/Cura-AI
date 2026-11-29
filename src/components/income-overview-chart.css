@@ -1,0 +1,129 @@
+/*
+ * Styles of the Income Overview chart, ported from the mebius charts kit (Tailwind v4) to this app (Tailwind v3).
+ * The shared tokens, text styles, button and badge rules come from average-sales-chart.css; this file adds only what
+ * this chart needs, every class prefixed `mc-io-` and scoped to `.mebius-chart`.
+ *
+ * Recoloured: the kit's glossy blue bars (blue-600 → blue-400 → blue-200, each at 80%) are the brand purple, darker
+ * to lighter; its #fbfbfb tracks and #ececec / Border Soft hairlines are kept as the app's hairline.
+ */
+
+@import './average-sales-chart.css';
+
+/* ---- tokens --------------------------------------------------------------------------------------------------- */
+
+.mebius-chart {
+  --mc-io-bar-from: color-mix(in srgb, color-mix(in srgb, var(--mc-accent), #000000 12%) 80%, transparent);
+  --mc-io-bar-via: color-mix(in srgb, color-mix(in srgb, var(--mc-accent), #ffffff 22%) 80%, transparent);
+  --mc-io-bar-to: color-mix(in srgb, color-mix(in srgb, var(--mc-accent), #ffffff 58%) 80%, transparent);
+  --mc-io-track: #fbfbfb;
+  /* a kept bar's track is ringed in the accent at 50% */
+  --mc-io-kept: color-mix(in srgb, var(--mc-accent) 50%, transparent);
+}
+
+/* ---- text styles the shared file does not have ----------------------------------------------------------------- */
+
+.mebius-chart .mc-io-label-02-semibold,
+.mebius-chart .mc-io-label-03-semibold {
+  font-family: var(--mc-font);
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.mebius-chart .mc-io-label-02-semibold {
+  font-size: 14px;
+}
+.mebius-chart .mc-io-label-03-semibold {
+  font-size: 16px;
+}
+
+/* ---- the chart -------------------------------------------------------------------------------------------------- */
+
+/* Figma "Divider": 1px Border/Soft */
+.mebius-chart .mc-io-divider {
+  background: var(--mc-border);
+}
+
+/* each bar's row is a button: no app button styles */
+.mebius-chart .mc-io-row {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.mebius-chart .mc-io-label {
+  transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* a side label never takes more than its share of a narrow card; the full text is in its title */
+.mebius-chart .mc-io-label[data-position='side'] {
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Figma "Header Cell": #fbfbfb, 8px corners, clipping the bar */
+.mebius-chart .mc-io-track {
+  background: var(--mc-io-track);
+  transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-io-row:focus-visible .mc-io-track {
+  box-shadow: 0 0 0 2px var(--mc-ring);
+}
+
+/* the bar: accent dark → light at 80%, a white inner glow and a soft drop shadow (the first shadow paints on top) */
+.mebius-chart .mc-io-bar {
+  background-image: linear-gradient(to right, var(--mc-io-bar-from), var(--mc-io-bar-via), var(--mc-io-bar-to));
+  box-shadow:
+    inset 0 0 27.8px rgba(255, 255, 255, 0.46),
+    0 6.171px 11.1px -3.085px rgba(38, 45, 58, 0.2);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-io-bar[data-dim] {
+  opacity: 0.4;
+}
+
+/* the light band that sweeps across a bar (its slant is static; anime.js moves the parent) */
+.mebius-chart .mc-io-sheen-band {
+  transform: skewX(-12deg);
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));
+}
+
+/* the track's hairline, drawn over the bar; the accent when the bar is kept */
+.mebius-chart .mc-io-ring {
+  box-shadow: inset 0 0 0 1px var(--mc-border);
+  transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-io-ring[data-kept] {
+  box-shadow: inset 0 0 0 1px var(--mc-io-kept);
+}
+
+/* the value tag (hover / focus / kept bar when the values are not drawn on the rows) */
+.mebius-chart .mc-io-tag {
+  background: var(--mc-surface);
+  box-shadow:
+    0 0 0 1px var(--mc-border),
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+/*
+ * An axis value centred on its place with the `translate` property, as Tailwind v4's -translate-x-1/2 does: anime.js
+ * animates the span's `transform` as it comes in, which would drop a Tailwind v3 translate class.
+ */
+.mebius-chart .mc-io-tick-center {
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mebius-chart .mc-io-label,
+  .mebius-chart .mc-io-track,
+  .mebius-chart .mc-io-bar,
+  .mebius-chart .mc-io-ring {
+    transition: none;
+  }
+}

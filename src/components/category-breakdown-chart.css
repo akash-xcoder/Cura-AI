@@ -1,0 +1,169 @@
+/*
+ * Styles of the Category Breakdown chart, ported from the mebius charts kit (Tailwind v4) to this app (Tailwind v3).
+ * The shared `.mebius-chart` tokens, text styles, button and badge come from average-sales-chart.css; this file only
+ * adds what this chart needs, every class prefixed `mc-cb-` and scoped to `.mebius-chart`.
+ */
+
+@import './average-sales-chart.css';
+
+.mebius-chart {
+  /* the kit's Background/Loud tooltip (#171717): the skin's ink, fixed, so it stays dark in the dark theme */
+  --mc-cb-tip: #1a1f36;
+  --mc-cb-tip-soft: rgba(255, 255, 255, 0.72);
+  --mc-cb-tip-faint: rgba(255, 255, 255, 0.58);
+}
+
+/* the header line (only when the chart has a title or a ⋯ button) */
+.mebius-chart .mc-cb-title {
+  line-height: 1.2;
+}
+
+/* a figure's value: a number never wraps; a word ("Pending Labs") ends in an ellipsis in a narrow card */
+.mebius-chart .mc-cb-value {
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: 2px;
+  margin-block: -2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Figma "Divider": 1px of Border/Soft, drawn in from the left */
+.mebius-chart .mc-cb-divider {
+  height: 1px;
+  flex-shrink: 0;
+  transform-origin: left center;
+  background: var(--mc-border);
+}
+
+/* the meter: a slider over the categories */
+.mebius-chart .mc-cb-meter {
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  border-radius: 6px;
+  outline: none;
+}
+.mebius-chart .mc-cb-meter:focus-visible {
+  box-shadow: 0 0 0 2px var(--mc-ring);
+}
+
+/* a tick and its lift group scale from their bottom edge (the kit's origin-bottom + transform-box: fill-box) */
+.mebius-chart .mc-cb-tick,
+.mebius-chart .mc-cb-lift {
+  transform-origin: center bottom;
+  transform-box: fill-box;
+}
+.mebius-chart .mc-cb-tick {
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mebius-chart .mc-cb-tick-fill {
+  transition: fill 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* the categories that are not pointed at or pinned (the kit's opacity-35) */
+.mebius-chart .mc-cb-dim {
+  opacity: 0.35;
+}
+.mebius-chart .mc-cb-off {
+  opacity: 0;
+}
+
+/* a category's name and share over its ticks (wide cards) */
+.mebius-chart .mc-cb-label {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* names end in an ellipsis; the padding keeps descenders out of the clip (the text styles have a line height of 1) */
+.mebius-chart .mc-cb-name {
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: 2px;
+  margin-block: -2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the legend under the meter (narrow cards, or labels="legend"): as many 128px+ columns as fit */
+.mebius-chart .mc-cb-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 14px 16px;
+}
+.mebius-chart .mc-cb-legend-item {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: 8px;
+  cursor: pointer;
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* a short tall tick in the category's colour, like the meter's first tick of a category */
+.mebius-chart .mc-cb-swatch {
+  width: 5px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+/* the dark tooltip over the pointed-at category */
+.mebius-chart .mc-cb-tooltip {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--mc-cb-tip);
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, 0.24),
+    0 0 0 1px var(--mc-border),
+    0 2px 4px rgba(0, 0, 0, 0.06),
+    0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.mebius-chart .mc-cb-sizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+.mebius-chart .mc-cb-tip-label {
+  color: var(--mc-cb-tip-soft);
+}
+.mebius-chart .mc-cb-tip-value {
+  color: #ffffff;
+}
+.mebius-chart .mc-cb-tip-share {
+  color: var(--mc-cb-tip-faint);
+}
+
+/* the line shown instead of the meter when no category has a value */
+.mebius-chart .mc-cb-empty {
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mebius-chart .mc-cb-tick,
+  .mebius-chart .mc-cb-tick-fill,
+  .mebius-chart .mc-cb-label,
+  .mebius-chart .mc-cb-legend-item {
+    transition: none;
+  }
+}

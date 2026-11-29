@@ -2,20 +2,22 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import App from './App';
-import { AppProvider } from './store/AppContext';
+import { AuthProvider } from './auth/AuthProvider';
 import './align.css';
 import './styles.css';
+import './skin.css';
 
-// Always light mode (Stripe DESIGN.md is a light theme)
+// Always light mode
 document.documentElement.dataset.theme = 'light';
 document.documentElement.classList.remove('dark');
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Tooltip.Provider delayDuration={200}>
-      <AppProvider>
+    <AuthProvider>
+      <Tooltip.Provider delayDuration={200}>
+        {/* AppProvider (clinic data) mounts inside App only once signed in */}
         <App />
-      </AppProvider>
-    </Tooltip.Provider>
+      </Tooltip.Provider>
+    </AuthProvider>
   </React.StrictMode>,
 );

@@ -1,0 +1,408 @@
+/* Follow-up calendar. Every class is prefixed fuc-. */
+
+/* ---- Header: month label beside the navigation buttons ---- */
+.fuc-month {
+  align-self: center;
+  min-width: 128px;
+  margin-right: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ---- Filters row ---- */
+.fuc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.fuc-filters .fuc-doctor {
+  width: 200px;
+}
+.fuc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fuc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.fuc-chip:hover {
+  background: var(--surface-2);
+}
+.fuc-chip-box {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  color: white;
+}
+.fuc-chip[aria-pressed='true'] {
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1px var(--lav-ring);
+  color: var(--brand);
+}
+.fuc-chip[aria-pressed='true'] .fuc-chip-box {
+  background: var(--brand);
+  box-shadow: none;
+}
+.fuc-chip:focus-visible {
+  box-shadow: var(--focus), inset 0 0 0 1px var(--brand);
+  border-radius: 6px;
+}
+
+/* ---- Grid beside the day details on wide screens ---- */
+.fuc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1240px) {
+  .fuc-layout {
+    grid-template-columns: minmax(0, 1fr) 336px;
+  }
+}
+
+/* ---- Month grid ---- */
+.fuc-gridwrap {
+  container-type: inline-size;
+  container-name: fuc-grid;
+}
+.fuc-weekdays,
+.fuc-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.fuc-weekdays {
+  background: var(--surface-2);
+}
+.fuc-weekdays span {
+  padding: 9px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.fuc-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 6px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-left: 1px solid var(--hair);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+.fuc-day:nth-child(7n + 1) {
+  border-left-color: transparent;
+}
+.fuc-day:hover {
+  background: var(--surface-2);
+}
+.fuc-day.fuc-out {
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+.fuc-day.fuc-out:hover {
+  background: var(--surface-2);
+}
+.fuc-day.fuc-selected,
+.fuc-day.fuc-selected:hover {
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.fuc-day:focus-visible {
+  position: relative;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px var(--brand), inset 0 0 0 4px var(--lav-strong);
+}
+
+.fuc-daynum {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.fuc-out .fuc-daynum {
+  color: var(--ink-3);
+  opacity: 0.75;
+}
+.fuc-today .fuc-daynum {
+  background: var(--brand);
+  color: white;
+  font-weight: 600;
+  opacity: 1;
+}
+
+/* Event chips */
+.fuc-red {
+  --fuc-soft: var(--red-soft);
+  --fuc-ink: var(--red-ink);
+  --fuc-solid: var(--red);
+}
+.fuc-amber {
+  --fuc-soft: var(--amber-soft);
+  --fuc-ink: var(--amber-ink);
+  --fuc-solid: var(--amber);
+}
+.fuc-blue {
+  --fuc-soft: var(--blue-soft);
+  --fuc-ink: var(--blue-ink);
+  --fuc-solid: var(--blue);
+}
+.fuc-green {
+  --fuc-soft: var(--green-soft);
+  --fuc-ink: var(--green-ink);
+  --fuc-solid: var(--green);
+}
+.fuc-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.fuc-ev {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--fuc-soft);
+  color: var(--fuc-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.fuc-out .fuc-ev {
+  opacity: 0.7;
+}
+.fuc-ev-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fuc-ev-meta {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.fuc-more {
+  padding: 0 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* Legend */
+.fuc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+  list-style: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.fuc-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.fuc-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fuc-soft);
+  box-shadow: inset 0 0 0 1.5px var(--fuc-solid);
+}
+
+/* ---- Day details ---- */
+.fuc-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--hair);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+.fuc-group:first-child {
+  border-top: 0;
+}
+.fuc-group span {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.queue.fuc-list li {
+  gap: 10px 14px;
+}
+.queue.fuc-list li:first-child {
+  border-top: 1px solid var(--hair);
+}
+.fuc-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.fuc-appt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.fuc-appt svg {
+  flex: none;
+  color: var(--blue);
+}
+.fuc-list .row-actions {
+  margin-left: auto;
+}
+
+/* ---- Small grids: coloured dots instead of text chips ----
+   The same rules apply twice: on screens under 700px, and whenever the grid
+   itself is narrow (it sits beside the day details on mid-size laptops). */
+@media (max-width: 699.98px) {
+  .fuc-day {
+    align-items: center;
+    gap: 4px;
+    min-height: 58px;
+    padding: 5px 2px;
+  }
+  .fuc-daynum {
+    align-self: center;
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .fuc-events {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .fuc-ev {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--fuc-solid);
+  }
+  .fuc-ev-name,
+  .fuc-ev-meta,
+  .fuc-more-word {
+    display: none;
+  }
+  .fuc-more {
+    padding: 0;
+    font-size: 10px;
+    line-height: 8px;
+  }
+  .fuc-weekdays span {
+    padding: 8px 0;
+    text-align: center;
+  }
+  .fuc-filters .fuc-doctor {
+    width: 100%;
+  }
+  .fuc-list .row-actions {
+    margin-left: 0;
+  }
+}
+@container fuc-grid (max-width: 519.98px) {
+  .fuc-day {
+    align-items: center;
+    gap: 4px;
+    min-height: 58px;
+    padding: 5px 2px;
+  }
+  .fuc-daynum {
+    align-self: center;
+    min-width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .fuc-events {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .fuc-ev {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--fuc-solid);
+  }
+  .fuc-ev-name,
+  .fuc-ev-meta,
+  .fuc-more-word {
+    display: none;
+  }
+  .fuc-more {
+    padding: 0;
+    font-size: 10px;
+    line-height: 8px;
+  }
+  .fuc-weekdays span {
+    padding: 8px 0;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuc-chip,
+  .fuc-day {
+    transition: none;
+  }
+}

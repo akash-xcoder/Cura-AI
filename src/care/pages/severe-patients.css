@@ -1,0 +1,472 @@
+/* Red flags and severe patients. Every class is prefixed with sev-. */
+
+/* ---- Section 1: red flag cards ---- */
+.sev-flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 12px;
+}
+.sev-flag {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 14px 18px;
+  border-radius: 8px;
+  box-shadow: inset 3px 0 0 var(--red), inset 0 0 0 1px var(--hair);
+}
+.sev-flag-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.sev-flag-who {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.sev-flag-who b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.sev-flag-who small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.sev-flag-who small.sev-flag-doc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.sev-flag-doc svg {
+  flex: none;
+}
+.sev-flag-summary {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.sev-flag-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--red-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.sev-flag-summary p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sev-flag-when {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+.sev-flag-when svg {
+  flex: none;
+  margin-top: 1.5px;
+}
+.sev-flag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+/* ---- Section 2: ranked list ---- */
+.sev-rank-wrap {
+  container-type: inline-size;
+  container-name: sev-rank;
+}
+.sev-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Narrow (default): everything stacks under the name */
+.sev-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-areas:
+    'rank who'
+    '. meta'
+    '. score'
+    '. factors'
+    '. actions';
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hair);
+  transition: background-color 0.15s ease;
+}
+.sev-row:first-child {
+  border-top: 0;
+}
+.sev-row:hover {
+  background: var(--brand-soft);
+}
+
+.sev-rank {
+  grid-area: rank;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sev-who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.sev-who:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.sev-who > span:last-child {
+  min-width: 0;
+}
+.sev-who b {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.sev-who small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.sev-who:hover b {
+  color: var(--brand);
+}
+
+.sev-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.sev-due {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sev-score {
+  grid-area: score;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sev-score-bar {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  overflow: hidden;
+}
+.sev-score-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.sev-score-num {
+  flex: none;
+  min-width: 52px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.sev-score-num b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sev-factors {
+  grid-area: factors;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.sev-factors li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.sev-factors li b {
+  flex: none;
+  color: var(--red-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sev-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Medium: actions move up beside the name */
+@container sev-rank (min-width: 540px) {
+  .sev-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rank who actions'
+      '. meta score'
+      '. factors factors';
+  }
+  .sev-score {
+    width: 200px;
+  }
+  .sev-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* Wide: one line per patient, factor chips underneath */
+@container sev-rank (min-width: 880px) {
+  .sev-row {
+    grid-template-columns: 24px minmax(170px, 1.2fr) 210px minmax(150px, 1fr) 190px;
+    grid-template-areas:
+      'rank who meta score actions'
+      '. factors factors factors factors';
+    gap: 8px 16px;
+    padding: 12px 16px;
+  }
+  .sev-score {
+    width: auto;
+  }
+}
+
+/* ---- Note under the ranked list ---- */
+.sev-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+.sev-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sev-row {
+    transition: none;
+  }
+}
+
+/* ---- Red flag card: patient | call summary | actions in one row on wide screens ---- */
+.sev-flags {
+  container-type: inline-size;
+  container-name: sev-flags;
+}
+.sev-flag {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px 16px 22px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(223, 27, 65, 0.05), rgba(223, 27, 65, 0) 32%), #fff;
+  box-shadow: inset 0 0 0 1px rgba(223, 27, 65, 0.16), 0 2px 5px 0 rgba(60, 66, 87, 0.06);
+}
+.sev-flag::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--red);
+}
+.sev-flag-summary {
+  padding: 0;
+  background: transparent;
+}
+.sev-flag-label {
+  margin-bottom: 2px;
+  color: var(--ink-3);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.sev-flag-summary p {
+  font-weight: 500;
+}
+.sev-flag-actions > * {
+  flex: 1 1 auto;
+}
+@container sev-flags (min-width: 820px) {
+  .sev-flags {
+    grid-template-columns: 1fr;
+  }
+  .sev-flag {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head summary actions'
+      'head when actions';
+    align-items: start;
+    column-gap: 24px;
+    row-gap: 8px;
+  }
+  .sev-flag-head {
+    grid-area: head;
+    flex-wrap: wrap;
+  }
+  .sev-flag-summary {
+    grid-area: summary;
+    padding-left: 24px;
+    border-left: 1px solid var(--hair);
+  }
+  .sev-flag-when {
+    grid-area: when;
+    padding-left: 24px;
+    border-left: 1px solid var(--hair);
+  }
+  .sev-flag-actions {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    align-self: center;
+  }
+  .sev-flag-actions > * {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+/* One red flag per row, so each card has room for the three-part layout */
+.sev-flags {
+  grid-template-columns: 1fr;
+}
+
+/* ---- Red flag card, tidy-up: badge sits under the doctor line, one unbroken divider ---- */
+@container sev-flags (min-width: 820px) {
+  .sev-flag {
+    align-items: stretch;
+    row-gap: 0;
+    padding: 18px 20px 18px 24px;
+  }
+  .sev-flag-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    align-self: center;
+    gap: 2px 12px;
+  }
+  .sev-flag-head > :last-child {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
+  .sev-flag-summary,
+  .sev-flag-when {
+    align-self: stretch;
+    padding-left: 24px;
+    border-left: 1px solid var(--hair);
+  }
+  .sev-flag-summary {
+    padding-bottom: 8px;
+  }
+  .sev-flag-when {
+    align-items: center;
+  }
+  .sev-flag-actions {
+    align-self: center;
+  }
+}
+/* One divider: drawn on the patient block, which spans the card's full height */
+@container sev-flags (min-width: 820px) {
+  .sev-flag-head {
+    align-self: stretch;
+    align-content: center;
+    padding-right: 24px;
+    border-right: 1px solid var(--hair);
+  }
+  .sev-flag-summary,
+  .sev-flag-when {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .sev-flag-summary {
+    align-self: end;
+  }
+  .sev-flag-when {
+    align-self: start;
+  }
+}

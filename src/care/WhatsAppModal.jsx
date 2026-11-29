@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Send, Check, CalendarClock, Upload, Clock } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import { Modal, Avatar, Btn } from '../components/ui';
-import { whatsappMessage } from '../lib/callScript';
+import { Modal, Avatar, Btn, Select } from '../components/ui';
+import { whatsappMessage, reminderSignature, LANGUAGES } from '../lib/callScript';
 import { fullName, addDays, todayISO, fmtHour, fmtDate, TIME_SLOTS } from '../lib/utils';
 
 export default function WhatsAppModal({ id, onClose }) {
@@ -13,9 +13,11 @@ export default function WhatsAppModal({ id, onClose }) {
   const [date, setDate] = useState(addDays(todayISO(), 2));
   const [slot, setSlot] = useState(10);
   const [done, setDone] = useState(null);
+  const [lang, setLang] = useState(state.settings.language);
+  const [sentText, setSentText] = useState(null); // frozen copy of what was delivered
   if (!p) return null;
 
-  const draft = whatsappMessage(p);
+  const draft = sentText ?? whatsappMessage(p, lang, reminderSignature(state.settings));
   const reply = (r) => {
     if (r === 'reschedule') {
       dispatch({ type: 'WA_REPLY', id, reply: r, date, start: slot, label: `${fmtDate(date)}, ${fmtHour(slot)}` });
@@ -62,10 +64,24 @@ export default function WhatsAppModal({ id, onClose }) {
       </div>
 
       {!sent && (
+        <div className="lang-row" role="group" aria-label="Reminder language">
+          <span className="small muted">Language</span>
+          <div className="seg seg-inline">
+            {LANGUAGES.map((l) => (
+              <button key={l.id} className={lang === l.id ? 'active' : ''} aria-pressed={lang === l.id} onClick={() => setLang(l.id)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!sent && (
         <Btn
           variant="wa" block
           onClick={() => {
-            dispatch({ type: 'SEND_WHATSAPP', id });
+            setSentText(draft);
+            dispatch({ type: 'SEND_WHATSAPP', id, lang });
             setSent(true);
             notify(`Reminder sent to ${p.firstName}`);
           }}
@@ -102,13 +118,13 @@ export default function WhatsAppModal({ id, onClose }) {
               </label>
               <label>
                 Time slot
-                <select value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
+                <Select value={slot} onChange={(e) => setSlot(Number(e.target.value))}>
                   {TIME_SLOTS.map((s) => (
                     <option key={s} value={s}>
                       {fmtHour(s)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <div className="resched-actions">
                 <Btn variant="ghost" onClick={() => setMode(null)}>

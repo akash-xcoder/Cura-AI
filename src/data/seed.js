@@ -1,5 +1,17 @@
 import { addDays, todayISO, startOfWeek, uid, fmtDate } from '../lib/utils';
-import { buildCall, whatsappMessage } from '../lib/callScript';
+import { buildCall, whatsappMessage, taskForCall } from '../lib/callScript';
+
+export const DEFAULT_SETTINGS = {
+  clinicName: 'Sunrise Multispeciality Clinic',
+  coordinator: 'Neha Kapoor',
+  language: 'en', // default WhatsApp reminder language
+  aiCallAfterDays: 3, // days overdue with no reply before the AI agent calls
+  clinicPhone: '+91 11 4000 1234', // demo front-desk number
+  signReminders: true, // end WhatsApp reminders with the clinic name and number
+  autoTasks: true, // every AI call leaves a follow-up task for the care team
+  // Real AI reminder calls go only to this showcase patient, at this number (set by the clinic in Settings)
+  liveCalls: { enabled: false, patientId: 'p1', phone: '' },
+};
 
 export const DOCTORS = [
   { name: 'Dr. Priya Sharma', specialty: 'Cardiologist' },
@@ -28,6 +40,16 @@ const RAW = [
 
 function phoneFor(i) {
   return `+91 98${String(10234567 + i * 731).slice(0, 8)}`;
+}
+
+// A second batch of demo insights. Also added once to demos saved before they existed.
+export function extraInsights() {
+  return [
+    { id: uid('al'), kind: 'insight', patientId: 'p4', text: 'Meera Iyer has a glucose tolerance test due today at 24 weeks — send the reminder this morning', time: 'Today, 8:15 am', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p3', text: 'Anil Verma has not replied to the HbA1c reminder for 4 days — due for an AI voice call', time: 'Today, 8:00 am', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p6', text: 'Lakshmi Narayanan agreed on the AI call to send her thyroid report — nothing uploaded yet', time: 'Yesterday', ack: false },
+    { id: uid('al'), kind: 'insight', patientId: 'p2', text: 'Weekend morning slots are the most requested visit time on AI calls this month', time: '3 days ago', ack: false },
+  ];
 }
 
 export function makeSeed() {
@@ -132,9 +154,47 @@ export function makeSeed() {
     { id: uid('al'), kind: 'insight', patientId: 'p5', text: 'Farhan Sheikh is delaying heart-failure review over cost — flag for Ayushman Bharat counselling', time: 'Yesterday', ack: false },
     { id: uid('al'), kind: 'insight', patientId: 'p9', text: 'Rajesh Gupta has 11 days of no response to WhatsApp — eligible for AI voice call', time: 'Yesterday', ack: false },
     { id: uid('al'), kind: 'insight', patientId: 'p2', text: 'Transport is the top drop-off reason this week for patients over 60', time: '2 days ago', ack: false },
+    ...extraInsights(),
   ];
 
-  return { patients, appts, alerts, callsTriggered: 34, version: 3 };
+  // Follow-up jobs and an activity trail derived from the seeded AI calls
+  const called = patients.filter((p) => p.call);
+  const tasks = called.map((p, i) => ({
+    id: uid('t'),
+    done: p.status === 'Returned',
+    doneAt: p.status === 'Returned' ? fmtDate(addDays(today, -4)) : null,
+    createdAt: fmtDate(p.call.at),
+    ...taskForCall(p, p.call),
+  }));
+  const activity = [];
+  patients.forEach((p) => {
+    const name = `${p.firstName} ${p.lastName}`;
+    if (p.whatsapp.status !== 'Not sent') {
+      activity.push({ day: p.dueDate, actor: 'Care team', text: `Sent a WhatsApp reminder to ${name}`, patientId: p.id, time: '9:00 am' });
+    }
+    if (p.whatsapp.status === 'Confirmed') {
+      activity.push({ day: p.dueDate, actor: 'Patient', text: `${name} confirmed the visit on WhatsApp`, patientId: p.id, time: '9:14 am' });
+    }
+    if (p.call) {
+      activity.push({ day: p.call.at, actor: 'AI agent', text: `Called ${name}: ${p.call.outcome.toLowerCase()} (${p.call.reason})`, patientId: p.id, time: '10:30 am' });
+    }
+    if (p.status === 'Returned') {
+      activity.push({ day: addDays(today, -4), actor: 'Doctor', text: `Appointment for ${name} set to completed`, patientId: p.id, time: '11:15 am' });
+    }
+  });
+  activity.sort((a, b) => b.day.localeCompare(a.day) || b.time.localeCompare(a.time));
+
+  return {
+    patients,
+    appts,
+    alerts,
+    tasks,
+    activity: activity.map(({ day, time, ...rest }) => ({ id: uid('ac'), ...rest, at: `${fmtDate(day)}, ${time}` })),
+    settings: { ...DEFAULT_SETTINGS },
+    callsTriggered: 34,
+    demoInsights: 2,
+    version: 4,
+  };
 }
 
 // Historical monthly trend (last value is replaced by live numbers)
@@ -154,4 +214,5 @@ export const HISTORY = {
   returnedPct: [38, 44, 49, 55, 58],
   missedPct: [41, 39, 38, 36, 35],
   riskWeekly: { High: +2, Moderate: -1, Low: +3 },
+  highRisk: [9, 8, 8, 7], // demo history: high-risk patients at the end of the four months before this one
 };

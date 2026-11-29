@@ -1,15 +1,41 @@
-import { MessageCircle, PhoneCall, Siren } from 'lucide-react';
+import { useState } from 'react';
+import { MessageCircle, PhoneCall, Siren, Send, Zap } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
-import { Avatar, RiskBadge, WhatsAppPill, CallPill, Empty, Btn } from '../components/ui';
+import { Avatar, RiskBadge, WhatsAppPill, CallPill, Empty, Btn, Modal } from '../components/ui';
+import { buildCall, defaultScenario } from '../lib/callScript';
+import { autoCallEligible } from '../lib/metrics';
 import { fullName, daysOverdue, fmtDate } from '../lib/utils';
 
 export default function Outreach() {
-  const { state } = useApp();
+  const { state, dispatch, notify } = useApp();
   const care = useCare();
+  const [batch, setBatch] = useState(null); // results of the last auto-call run
 
   const stage1 = state.patients.filter((p) => p.status === 'Due' || (p.status === 'Overdue' && ['Not sent', 'Sent'].includes(p.whatsapp.status) && !p.call));
   const stage2 = state.patients.filter((p) => p.status === 'Overdue' && !stage1.includes(p));
+  const unsent = stage1.filter((p) => p.whatsapp.status === 'Not sent');
+  const eligible = autoCallEligible(state);
+  const after = state.settings.aiCallAfterDays;
+
+  const sendAll = () => {
+    unsent.forEach((p) => dispatch({ type: 'SEND_WHATSAPP', id: p.id }));
+    notify(`${unsent.length} WhatsApp reminder${unsent.length === 1 ? '' : 's'} sent`);
+  };
+
+  // Runs the AI agent over everyone the escalation rule covers, without the live simulator
+  const autoCall = () => {
+    const results = eligible.map((p) => {
+      const call = buildCall(p, defaultScenario(p));
+      if (p.whatsapp.status === 'Sent') dispatch({ type: 'WA_REPLY', id: p.id, reply: 'noreply' });
+      dispatch({ type: 'COMPLETE_CALL', id: p.id, transcript: call.transcript, extracted: call.extracted });
+      return { p, ...call.extracted };
+    });
+    setBatch(results);
+    const flags = results.filter((r) => r.redFlag).length;
+    notify(`${results.length} AI call${results.length === 1 ? '' : 's'} completed${flags ? `, ${flags} red flag${flags === 1 ? '' : 's'}` : ''}`, flags ? 'red' : 'green');
+  };
+
   const recent = state.patients.filter((p) => p.call).sort((a, b) => b.call.at.localeCompare(a.call.at)).slice(0, 6);
 
   return (
@@ -51,7 +77,12 @@ export default function Outreach() {
         <article className="card">
           <header className="card-head">
             <h2>Stage 1: WhatsApp</h2>
-            <span className="muted small">{stage1.length} patients</span>
+            <span className="card-tools">
+              <span className="muted small">{stage1.length} patients</span>
+              <Btn variant="wa" size="sm" disabled={unsent.length === 0} onClick={sendAll}>
+                <Send size={13} /> Send all unsent ({unsent.length})
+              </Btn>
+            </span>
           </header>
           {stage1.length === 0 && <Empty>No one is waiting for a WhatsApp reminder.</Empty>}
           <ul className="out-list">
@@ -79,8 +110,16 @@ export default function Outreach() {
         <article className="card">
           <header className="card-head">
             <h2>Stage 2: AI voice call</h2>
-            <span className="muted small">{stage2.length} patients</span>
+            <span className="card-tools">
+              <span className="muted small">{stage2.length} patients</span>
+              <Btn variant="primary" size="sm" disabled={eligible.length === 0} onClick={autoCall}>
+                <Zap size={13} /> Auto-call ({eligible.length})
+              </Btn>
+            </span>
           </header>
+          <p className="rule-note">
+            Rule: the AI agent calls overdue patients who did not reply, or whose reminder has gone unanswered for {after} day{after === 1 ? '' : 's'}. Change it in Settings.
+          </p>
           {stage2.length === 0 && <Empty>No overdue patients left to call. Mark someone overdue from Stage 1 to try it.</Empty>}
           <ul className="out-list">
             {stage2.map((p) => (
@@ -122,6 +161,24 @@ export default function Outreach() {
           ))}
         </ul>
       </article>
+
+      <Modal open={!!batch} onClose={() => setBatch(null)} title="Auto-call results" width={520} footer={<Btn onClick={() => setBatch(null)}>Done</Btn>}>
+        <p className="small muted">The AI agent called {batch?.length} patient{batch?.length === 1 ? '' : 's'}. Each call added a follow-up task for the care team.</p>
+        <ul className="out-list batch-list">
+          {batch?.map((r) => (
+            <li key={r.p.id}>
+              <span className="queue-who">
+                <Avatar p={r.p} size={30} />
+                <span>
+                  <b>{fullName(r.p)}</b>
+                  <small className="muted">{r.reason}</small>
+                </span>
+              </span>
+              <CallPill call={r} />
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </div>
   );
 }

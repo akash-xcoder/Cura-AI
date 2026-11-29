@@ -1,0 +1,125 @@
+/* ===== Doctor: assign medicines ===== */
+.med-sync {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.med-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.med-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  animation: med-in 0.2s ease-out;
+}
+.med-list .med-empty {
+  justify-content: center;
+  color: var(--ink-3);
+  font-size: 0.88rem;
+  border-style: dashed;
+}
+.med-ico {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.med-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.med-text b {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.med-text small {
+  color: var(--ink-3);
+  font-size: 0.78rem;
+}
+.med-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.med-remove:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.med-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 1.1fr) auto;
+  gap: 10px;
+  align-items: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.med-form .field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.med-form .field > span {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.med-form input {
+  width: 100%;
+  min-width: 0;
+}
+.med-add {
+  height: 36px;
+}
+@keyframes med-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@media (max-width: 560px) {
+  .med-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .med-name,
+  .med-add {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Prescriptions card on the doctor dashboard */
+.rx-list .rx-meds {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rx-list .queue-who {
+  flex: 0 1 260px;
+}
+
+/* the brief's action row holds three buttons when Medicines is there */
+.brief-actions:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, 1fr);
+}
