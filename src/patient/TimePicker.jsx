@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock, ChevronDown } from 'lucide-react';
 import './timepicker.css';
 
-// Any time of day (so a demo can book a visit a few minutes from now, even late at night).
-// The last start is 11:30 PM so a 30 min visit still ends the same day.
+// Any time of day, every minute up to 11:59 PM (so a demo can book a visit a few minutes from now,
+// even late at night).
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
-const LAST_START = { h: 23, m: 30 };
+const LAST_START = { h: 23, m: 59 };
 
 const pad = (n) => String(n).padStart(2, '0');
 // 10.25 <-> "10:15": appointments store start times as fractional hours
