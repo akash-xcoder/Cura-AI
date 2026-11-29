@@ -3,7 +3,7 @@ import BrandLogo from '../components/BrandLogo';
 import './home.css';
 
 // Public homepage shown to signed-out visitors at "/". Log in / Sign up hand off to the auth screens.
-export default function HomePage({ onLogin, onSignup }) {
+export default function HomePage({ onLogin }) {
   const scrollTo = (id) => (e) => {
     e.preventDefault();
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -18,7 +18,6 @@ export default function HomePage({ onLogin, onSignup }) {
         </a>
         <div className="home-nav-cta">
           <button type="button" className="home-btn home-btn-text" onClick={onLogin}>Log in</button>
-          <button type="button" className="home-btn home-btn-primary" onClick={onSignup}>Sign up</button>
         </div>
       </header>
 
