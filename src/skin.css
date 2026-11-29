@@ -2536,3 +2536,42 @@ button[role='combobox'] > span:first-child {
 .ptable tr.row-open {
   cursor: pointer;
 }
+
+/* Doctor quick brief: scheduled AI call */
+.sched-call {
+  margin: 4px 0 14px;
+  padding: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--brand-soft);
+}
+.sched-call.sched-done {
+  background: var(--surface-2);
+}
+.sched-call-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.sched-call-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #fff;
+}
+.sched-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.sched-call-note {
+  margin: 10px 0 6px;
+}
+.sched-call-open {
+  margin: 0 0 14px;
+}

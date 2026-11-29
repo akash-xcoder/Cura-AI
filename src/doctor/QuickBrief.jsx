@@ -3,6 +3,7 @@ import { CheckCircle2, CalendarClock, Siren, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, RiskBadge, GapTag, CallPill, Btn, Select } from '../components/ui';
 import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate } from '../lib/utils';
+import ScheduleCall from './ScheduleCall';
 
 export default function QuickBrief({ id, onClose, onMedicines }) {
   const { state, dispatch, notify } = useApp();
@@ -66,6 +67,8 @@ export default function QuickBrief({ id, onClose, onMedicines }) {
           <dd>{p.phone}</dd>
         </div>
       </dl>
+
+      {!resched && <ScheduleCall p={p} />}
 
       {resched ? (
         <div className="resched">

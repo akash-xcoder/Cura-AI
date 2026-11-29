@@ -20,6 +20,9 @@ async function api(action, { method = 'GET', body, id } = {}) {
 export const bolnaHealth = () => api('health');
 export const startBolnaCall = (phone, patient) => api('call', { method: 'POST', body: { phone, patient } });
 export const getBolnaCall = (id) => api('status', { id });
+// Queues a call on Bolna for a future time (a Date or ISO string); Bolna dials it then
+export const scheduleBolnaCall = (phone, patient, at) => api('call', { method: 'POST', body: { phone, patient, scheduledAt: new Date(at).toISOString() } });
+export const stopBolnaCall = (id) => api('stop', { method: 'POST', id });
 
 // Statuses after which nothing more will change
 export const FINAL = ['completed', 'no-answer', 'busy', 'failed', 'canceled', 'stopped', 'error', 'balance-low'];

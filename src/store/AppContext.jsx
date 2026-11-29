@@ -220,6 +220,16 @@ function base(state, action) {
         return addTimeline({ ...p, ...action.patch }, changes.join(', '), 'review');
       });
 
+    // Doctor schedules an AI call (placed by Bolna a couple of minutes before the set time)
+    case 'SCHEDULE_CALL':
+      return updatePatient(state, action.id, (p) =>
+        addTimeline({ ...p, scheduledCall: action.call }, `AI call scheduled for ${fmtDate(action.call.at.slice(0, 10))}, ${action.call.callTime} by ${action.call.by}`, 'call'),
+      );
+    case 'UPDATE_SCHEDULED_CALL':
+      return updatePatient(state, action.id, (p) => (p.scheduledCall ? { ...p, scheduledCall: { ...p.scheduledCall, ...action.patch } } : p));
+    case 'CANCEL_SCHEDULED_CALL':
+      return updatePatient(state, action.id, (p) => addTimeline({ ...p, scheduledCall: { ...p.scheduledCall, status: 'stopped' } }, 'Scheduled AI call cancelled', 'call'));
+
     // Care team edits a patient's details from the drawer
     case 'EDIT_PATIENT':
       return updatePatient(state, action.id, (p) => {
@@ -392,6 +402,10 @@ function describe(action, prev, next) {
     }
     case 'EDIT_PATIENT':
       return ['Care team', `Updated details for ${name(id)}`, id];
+    case 'SCHEDULE_CALL':
+      return ['Doctor', `${action.call.by} scheduled an AI call to ${name(id)} at ${action.call.callTime}`, id];
+    case 'CANCEL_SCHEDULED_CALL':
+      return ['Doctor', `Cancelled the scheduled AI call to ${name(id)}`, id];
     case 'ADD_TASK':
       return ['Care team', `Added a task: ${action.task.text}`, action.task.patientId || null];
     case 'TOGGLE_TASK': {

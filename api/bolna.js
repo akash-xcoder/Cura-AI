@@ -2,7 +2,9 @@
 // Runs as a Vercel Function in production and as Vite dev middleware locally (see vite.config.js).
 //
 //   GET  /api/bolna?action=health          -> account + agent check
-//   POST /api/bolna?action=call            -> { phone, patient } starts an outbound call
+//   POST /api/bolna?action=call            -> { phone, patient, scheduledAt? } starts an outbound call now,
+//                                             or queues it on Bolna for scheduledAt (ISO time)
+//   POST /api/bolna?action=stop&id=<id>    -> cancels a queued or scheduled call
 //   GET  /api/bolna?action=status&id=<id>  -> execution status, transcript, extracted data
 //
 // Every request must carry the caller's Supabase session (Authorization: Bearer <access token>) and the
@@ -113,8 +115,25 @@ async function startCall(body, token) {
     bypass_call_guardrails: true, // demo: ignore the agent's calling-hours window
   };
   if (process.env.BOLNA_FROM_NUMBER) payload.from_phone_number = process.env.BOLNA_FROM_NUMBER;
+  if (body.scheduledAt) {
+    // Bolna places the call itself at this time, so nobody needs the app open then
+    const at = new Date(body.scheduledAt);
+    const ms = at.getTime() - Date.now();
+    if (Number.isNaN(ms)) throw fail('Invalid scheduled time', 400);
+    if (ms < 30 * 1000) throw fail('The call time has already passed. Pick a later time.', 400);
+    if (ms > 30 * 24 * 3600 * 1000) throw fail('Calls can be scheduled up to 30 days ahead', 400);
+    payload.scheduled_at = at.toISOString().replace('Z', '+00:00'); // ISO 8601 with an explicit offset
+    // Bolna documents this flag as "make call immediately", so a scheduled call must not send it
+    delete payload.bypass_call_guardrails;
+  }
   const r = await bolna('/call', { method: 'POST', body: JSON.stringify(payload) });
-  return { executionId: r.execution_id, status: r.status };
+  return { executionId: r.execution_id, status: r.status, scheduledAt: payload.scheduled_at || null };
+}
+
+async function stopCall(id) {
+  if (!/^[0-9a-f-]{36}$/i.test(id || '')) throw fail('Invalid execution id', 400);
+  const r = await bolna(`/call/${id}/stop`, { method: 'POST' });
+  return { status: r.status || 'stopped' };
 }
 
 async function status(id) {
@@ -140,6 +159,7 @@ export default async function handler(req, res) {
     if (action === 'health' && req.method === 'GET') return send(res, 200, await health());
     if (action === 'call' && req.method === 'POST') return send(res, 200, await startCall(await readBody(req), token));
     if (action === 'status' && req.method === 'GET') return send(res, 200, await status(url.searchParams.get('id')));
+    if (action === 'stop' && req.method === 'POST') return send(res, 200, await stopCall(url.searchParams.get('id')));
     return send(res, 404, { error: 'Unknown action' });
   } catch (err) {
     return send(res, err.status && err.status < 600 ? err.status : 500, { error: err.message });
