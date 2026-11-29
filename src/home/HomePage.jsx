@@ -74,7 +74,6 @@ export default function HomePage({ onLogin, onSignup }) {
           </div>
 
           <div className="home-hero-cta">
-            <button type="button" className="home-btn home-btn-primary home-btn-lg" onClick={onSignup}>Get started</button>
             <button type="button" className="home-btn home-btn-outline home-btn-lg" onClick={onLogin}>Log in</button>
           </div>
         </section>
