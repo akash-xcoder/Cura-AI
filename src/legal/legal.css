@@ -38,9 +38,9 @@
 }
 .legal-back:hover { text-decoration: underline; }
 .legal-main {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
+  max-width: none;
+  margin: 0;
+  padding: 32px 32px 56px; /* text spans the frame, aligned with the logo and Back link */
   line-height: 1.65;
 }
 .legal-main h1 {
@@ -96,9 +96,9 @@
 .legal-footer {
   display: flex;
   justify-content: space-between;
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 20px 16px 32px;
+  max-width: none;
+  margin: 0;
+  padding: 20px 32px 32px;
   border-top: 1px solid rgba(29, 36, 51, 0.08);
   color: #687385;
   font-size: 0.85rem;
@@ -119,4 +119,8 @@
 }
 @media (max-width: 640px) {
   .legal-nav { padding: 14px 16px; }
+}
+@media (max-width: 640px) {
+  .legal-main { padding: 24px 16px 48px; }
+  .legal-footer { padding: 20px 16px 32px; }
 }
