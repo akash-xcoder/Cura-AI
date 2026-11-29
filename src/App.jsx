@@ -13,6 +13,7 @@ import AuthPage, { AuthSpinner } from './auth/AuthPage';
 import HomePage from './home/HomePage';
 import LegalPage from './legal/LegalPage';
 import { StaffEmergencyBanner } from './components/UrgentCall';
+import BrandLogo from './components/BrandLogo';
 
 const ROLES = [
   { id: 'care', label: 'Care Team', icon: Users },
@@ -246,10 +247,7 @@ function Dashboards() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="28" height="28">
-              <rect width="32" height="32" rx="9" fill="var(--brand)" />
-              <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <BrandLogo size={32} />
           </span>
           <strong>Cura AI</strong>
           <nav className="crumbs" aria-label="You are here">

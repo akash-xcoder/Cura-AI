@@ -1,4 +1,5 @@
 import { ShieldCheck, Plus, CalendarX2, FlaskConical, CalendarClock } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import './home.css';
 
 // Public homepage shown to signed-out visitors at "/". Log in / Sign up hand off to the auth screens.
@@ -12,10 +13,7 @@ export default function HomePage({ onLogin, onSignup }) {
     <div className="home">
       <header className="home-nav">
         <a href="/" className="home-brand" onClick={scrollTo('top')} aria-label="Cura AI home">
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="var(--home-brand)" />
-            <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <BrandLogo size={34} />
           Cura AI
         </a>
         <div className="home-nav-cta">

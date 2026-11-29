@@ -724,10 +724,13 @@
   height: 120px;
   margin-bottom: 14px;
 }
-.cura-loader-mark svg {
+.cura-loader-mark img {
   position: relative;
-  border-radius: 16px;
-  box-shadow: 0 14px 30px -10px rgba(103, 93, 255, 0.55), 0 4px 10px rgba(0, 0, 0, 0.06);
+  animation: cura-logo-pulse 1.6s ease-in-out infinite;
+}
+@keyframes cura-logo-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 .cura-loader-ring {
   position: absolute;

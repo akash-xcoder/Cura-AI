@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, Users, Stethoscope, HeartPulse } from 'lucide-r
 import { RiErrorWarningLine, RiMailSendLine } from '@remixicon/react';
 import { useAuth } from './AuthProvider';
 import './auth.css';
+import BrandLogo from '../components/BrandLogo';
 
 // Login and sign up, in the same layout and colours as the attendance app's auth pages
 // (white page, ribbon background, centred card with a frosted footer strip), wired to Supabase Auth.
@@ -34,10 +35,7 @@ function friendly(err) {
 
 export function Logo({ size = 26 }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#675dff" />
-      <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <BrandLogo size={size + 6} />
   );
 }
 
@@ -330,10 +328,7 @@ export function AuthSpinner({ label = 'Loading…' }) {
       <div className="cura-loader-mark" aria-hidden="true">
         <span className="cura-loader-ring" />
         <span className="cura-loader-ring cura-loader-ring-2" />
-        <svg viewBox="0 0 32 32" width="56" height="56">
-          <rect width="32" height="32" rx="9" fill="#675dff" />
-          <path className="cura-loader-beat" d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="100" />
-        </svg>
+        <BrandLogo size={64} className="cura-loader-logo" />
       </div>
       <b className="cura-loader-brand">Cura AI</b>
       <span className="cura-loader-label">{label}</span>

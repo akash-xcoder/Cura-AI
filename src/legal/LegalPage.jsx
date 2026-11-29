@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ArrowLeft, ShieldCheck, FileText, PhoneCall } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import './legal.css';
 
 // Public Privacy Policy and Terms of Use, at /privacy and /terms (one page, two sections).
@@ -22,10 +23,7 @@ export default function LegalPage() {
       <div className="legal-frame">
       <header className="legal-nav">
         <a href="/" className="legal-brand" aria-label="Cura AI home">
-          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="#675dff" />
-            <path d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <BrandLogo size={32} />
           Cura AI
         </a>
         <a href="/" className="legal-back">
