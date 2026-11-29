@@ -26,7 +26,7 @@ function doctorForUser(user, DOCTORS) {
 
 export default function DoctorDashboard({ openPatient, onPatientOpened }) {
   const { state, dispatch, notify } = useApp();
-  const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
+  const { callForVisit } = useVisitCalls(); // AI call 1 hour before each visit
   useCallResults(); // save finished real AI calls (summary, transcript, recording) onto the patient
   const { user } = useAuth();
   const DOCTORS = allDoctors(state);

@@ -186,7 +186,7 @@ export default function Settings() {
 
       <SectionCard
         title="Live demo calls"
-        description="When the doctor or care team books a visit, a real AI call goes out 2 minutes before it. Calls only ever ring the phone below, so the patient's number must match it."
+        description="When the doctor or care team books a visit, a real AI call goes out 1 hour before it. Calls only ever ring the phone below, so the patient's number must match it."
         icon={<SectionIcon icon={Radio} />}
         flush
       >

@@ -34,7 +34,7 @@ const blankForm = () => ({ patientId: '', date: todayISO(), start: String(TIME_S
 
 export default function Appointments() {
   const { state, dispatch, notify } = useApp();
-  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 2 min before each visit
+  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 1 hour before each visit
   const care = useCare();
   const [tab, setTab] = useState('Upcoming');
   const [q, setQ] = useState('');

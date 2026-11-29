@@ -22,7 +22,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Reception() {
   const { state, dispatch, notify } = useApp();
-  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 2 min before each visit
+  const { callForVisit, cancelCallFor } = useVisitCalls(); // AI call 1 hour before each visit
   const care = useCare();
   const [doctor, setDoctor] = useState('all');
 

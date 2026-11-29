@@ -15,7 +15,7 @@ const STATUSES = ['Scheduled', 'Confirmed', 'Rescheduled', 'Completed', 'Missed'
 
 export default function WeekCalendar({ doctor }) {
   const { state, dispatch, notify } = useApp();
-  const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
+  const { callForVisit } = useVisitCalls(); // AI call 1 hour before each visit
   const [weekStart, setWeekStart] = useState(startOfWeek(workWeekAnchor()));
   const [month, setMonth] = useState(() => {
     const d = parseISO(todayISO());

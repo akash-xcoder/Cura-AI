@@ -258,7 +258,7 @@ export default function PatientDrawer({ id, onClose }) {
       {tab === 'AI call' && (
         <div>
           {!p.call ? (
-            <p className="muted">No AI call yet. Trigger one from here, or book a visit: the AI calls 2 minutes before it.</p>
+            <p className="muted">No AI call yet. Trigger one from here, or book a visit: the AI calls 1 hour before it.</p>
           ) : (
             <>
               <div className="extract">

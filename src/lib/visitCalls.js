@@ -1,4 +1,4 @@
-// Automatic AI call 2 minutes before a visit booked or moved by the doctor or care team.
+// Automatic AI call 1 hour before a visit booked or moved by the doctor or care team.
 // Bolna holds the call and dials it at that time, so nobody needs Cura open. A patient has one
 // scheduled call at a time: booking or moving a visit replaces it, and cancelling, completing or
 // missing the visit cancels it. A call that can't be placed never blocks saving the visit.
@@ -8,7 +8,7 @@ import { fullName } from './utils';
 import { gapPhrase } from './callScript';
 import { scheduleBolnaCall, stopBolnaCall, FINAL } from './bolna';
 
-export const LEAD_MINUTES = 2;
+export const LEAD_MINUTES = 60; // the reminder call goes 1 hour before the visit
 const OPEN = ['Scheduled', 'Confirmed', 'Rescheduled'];
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -50,7 +50,7 @@ export function useVisitCalls() {
         notify(`Visit saved. No AI call: ${fmt12(target)} has already passed.`, 'blue');
         return;
       }
-      // 2 min before the visit; a visit booked less than 3 min ahead is called 1 min from now instead
+      // 1 hour before the visit; a visit booked less than an hour (+1 min) ahead is called 1 min from now instead
       // (Bolna needs a little time to queue the call), so a demo never has to wait
       const callAt = new Date(Math.max(target.getTime() - LEAD_MINUTES * 60 * 1000, Date.now() + 60 * 1000));
       // Same visit time already queued: nothing to do
@@ -80,7 +80,7 @@ export function useVisitCalls() {
           },
         });
         const mins = Math.round((target - callAt) / 60000);
-        notify(`AI will call ${p.firstName} at ${fmt12(callAt)}${mins > 0 ? `, ${mins} min before the visit` : ''}`, 'blue');
+        notify(`AI will call ${p.firstName} at ${fmt12(callAt)}${mins > 0 ? `, ${mins === 60 ? '1 hour' : `${mins} min`} before the visit` : ''}`, 'blue');
       } catch (e) {
         notify(`Visit saved. AI call not scheduled: ${e.message}`, 'red');
       }

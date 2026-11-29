@@ -6,14 +6,14 @@ import { fullName, todayISO, fmtDate } from '../lib/utils';
 import { scheduleBolnaCall, stopBolnaCall, getBolnaCall, FINAL } from '../lib/bolna';
 import { gapPhrase } from '../lib/callScript';
 
-const LEAD_MINUTES = 2; // the AI calls this many minutes before the time the doctor sets
+const LEAD_MINUTES = 60; // the AI calls 1 hour before the time the doctor sets
 
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const fmt12 = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-// Default: the next round 5 minutes, at least 5 minutes from now
+// Default: the next round 5 minutes, at least 1 hour 5 minutes from now
 function defaultTime() {
-  const d = new Date(Date.now() + 5 * 60 * 1000);
+  const d = new Date(Date.now() + (LEAD_MINUTES + 5) * 60 * 1000); // first time that leaves room for the 1 hour lead
   d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
   return d;
 }
@@ -58,7 +58,7 @@ export default function ScheduleCall({ p }) {
   const schedule = async () => {
     setErr('');
     if (Number.isNaN(target.getTime())) return setErr('Pick a date and time');
-    if (tooSoon) return setErr(`Pick a time at least ${LEAD_MINUTES + 1} minutes from now`);
+    if (tooSoon) return setErr('Pick a time more than 1 hour from now (the AI calls 1 hour before it)');
     setBusy(true);
     try {
       const r = await scheduleBolnaCall(
@@ -188,7 +188,7 @@ export default function ScheduleCall({ p }) {
         </label>
       </div>
       <p className="small muted sched-call-note">
-        {Number.isNaN(target.getTime()) ? 'Pick a date and time.' : <>The AI will call <b>{p.phone}</b> at <b>{fmt12(callAt)}</b>, {LEAD_MINUTES} minutes before {fmt12(target)}.</>}
+        {Number.isNaN(target.getTime()) ? 'Pick a date and time.' : <>The AI will call <b>{p.phone}</b> at <b>{fmt12(callAt)}</b>, 1 hour before {fmt12(target)}.</>}
       </p>
       {!live.enabled && <p className="small field-err">Live calls are switched off. Turn them on in Care team → Settings first.</p>}
       {err && <p className="small field-err">{err}</p>}

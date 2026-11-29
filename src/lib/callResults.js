@@ -17,7 +17,7 @@ export function useCallResults() {
   const callForVisitRef = useRef(callForVisit);
   callForVisitRef.current = callForVisit;
 
-  // A visit the AI call booked gets the same reminder call 2 minutes before it as a staff booking.
+  // A visit the AI call booked gets the same reminder call 1 hour before it as a staff booking.
   // Only the tab that saved the result does this, after a short random wait and a re-check, so two
   // open dashboards don't both queue a call.
   const queueBookedReminder = (patientId, executionId) => {

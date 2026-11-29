@@ -48,7 +48,7 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
   const { state } = useApp();
   useCallResults(); // save finished real AI calls (summary, transcript, recording) onto the patient
   // Automatic simulated reminder calls (2 h before each visit) are off: their made-up results were
-  // confirming visits on their own. The real AI call 2 min before each staff-booked visit
+  // confirming visits on their own. The real AI call 1 hour before each staff-booked visit
   // (lib/visitCalls.js) replaces them.
   const overdue = state.patients.filter((p) => p.status === 'Overdue').length;
   const openTasks = state.tasks.filter((t) => !t.done).length;

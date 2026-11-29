@@ -33,7 +33,7 @@ All clinic data is stored in **Supabase** (Postgres, Auth and Realtime). Every s
 9. [Environment variables](#environment-variables)
 10. [Setting up Supabase](#setting-up-supabase)
 11. [Real AI phone calls with Bolna (optional)](#real-ai-phone-calls-with-bolna-optional)
-    - [Automatic call 2 minutes before a visit](#automatic-call-2-minutes-before-a-visit)
+    - [Automatic call 1 hour before a visit](#automatic-call-1-hour-before-a-visit)
 12. [Deploying to Vercel](#deploying-to-vercel)
 13. [Project structure](#project-structure)
 14. [Troubleshooting](#troubleshooting)
@@ -110,7 +110,7 @@ Focused on clinical decisions rather than admin:
 - **Urgent AI call red flags**: patients who reported worsening symptoms, with the call summary.
 - **Pending lab reports** to review, and **high-risk overdue follow-ups**.
 - **Today's schedule**, with "Visit done" and "No-show" actions. Marking a visit done or a no-show cancels its AI call.
-- **Weekly calendar** covering the **whole day (12 AM to 12 AM)**. It scrolls inside the card, keeps the day names pinned, and opens at the current time. Includes a mini month view, click-to-book at any hour and a quick-edit popover. Visit times can be set to the minute with the time picker. Booking or moving a visit schedules the [automatic AI call](#automatic-call-2-minutes-before-a-visit).
+- **Weekly calendar** covering the **whole day (12 AM to 12 AM)**. It scrolls inside the card, keeps the day names pinned, and opens at the current time. Includes a mini month view, click-to-book at any hour and a quick-edit popover. Visit times can be set to the minute with the time picker. Booking or moving a visit schedules the [automatic AI call](#automatic-call-1-hour-before-a-visit).
 - **Quick patient brief**: one click shows a patient's risk, last call, drop-off reason, pending tests and due date, and lets the doctor mark them reviewed, reschedule, schedule an AI call at a chosen time, or manage medicines.
 - **Prescriptions**: the doctor assigns medicines to each patient (name, strength, and when to take it, with stock photos for common medicines) or removes them, and records the patient's **heart rate and blood pressure** in the same window. Patients without a saved prescription are marked "Not set", with the typical medicines for their condition offered as a starting point.
 - **Doctor picker**: a doctor who signs in lands on their own view (matched by name); the picker switches to another doctor's view.
@@ -271,11 +271,12 @@ Out of the box, the AI voice call is a realistic simulation. To place real calls
 
 **Calling hours:** the agent has **no calling-hours limit** on Bolna, so calls go out at any time of day. Bolna's limit applies to *scheduled* calls: with a 9 AM to 9 PM window set, a call scheduled for 11:48 PM would be moved to 9 AM the next day. If you set a window again, late-night demos will stop ringing.
 
-### Automatic call 2 minutes before a visit
+### Automatic call 1 hour before a visit
 
-When the **doctor or care team** books or moves a visit (doctor calendar, Appointments, Reception, or a WhatsApp reschedule), Cura asks Bolna to call the patient **2 minutes before the visit**. Bolna holds the call and dials it itself, so nobody needs Cura open. For example, an 11:30 PM visit is called at 11:28 PM.
+When the **doctor or care team** books or moves a visit (doctor calendar, Appointments, Reception, or a WhatsApp reschedule), Cura asks Bolna to call the patient **1 hour before the visit**. Bolna holds the call and dials it itself, so nobody needs Cura open. For example, a 3:00 PM visit is called at 2:00 PM.
 
-- A visit booked **less than 3 minutes ahead** is called about **1 minute after booking**, so a demo never has to wait.
+- A visit booked **less than about an hour ahead** is called about **1 minute after booking**, so the reminder is never skipped.
+- The doctor's **Schedule AI call** (quick brief) also calls 1 hour before the time the doctor picks, so that time must be more than an hour away.
 - Each patient has one scheduled call. Moving the visit moves the call; marking it **Visit done**, **No-show** or **Cancelled** cancels it.
 - A reschedule made by the **patient** in the patient app does not schedule a call.
 - The call only rings if the patient's phone is on the verified list in Settings.
@@ -318,7 +319,7 @@ src/
     medicines.js            Prescriptions and per-condition default medicines
     callScript.js           Simulated AI call scripts and WhatsApp message templates
     bolna.js                Browser client for /api/bolna
-    visitCalls.js           Automatic AI call 2 minutes before staff-booked visits
+    visitCalls.js           Automatic AI call 1 hour before staff-booked visits
     doctors.js              Clinic doctor list (built-in + added doctors), doctor-login client
     patientAccount.js       Patient-login client for /api/patient-account
     utils.js, metrics.js    Date helpers and dashboard metrics
