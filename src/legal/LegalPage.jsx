@@ -19,6 +19,7 @@ export default function LegalPage() {
 
   return (
     <div className="legal">
+      <div className="legal-frame">
       <header className="legal-nav">
         <a href="/" className="legal-brand" aria-label="Cura AI home">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
@@ -142,6 +143,7 @@ export default function LegalPage() {
         <span>&copy; {new Date().getFullYear()} Cura AI</span>
         <a href="/">Back to Cura</a>
       </footer>
+      </div>
     </div>
   );
 }

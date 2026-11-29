@@ -22,9 +22,13 @@ function localApi(env) {
 export default defineConfig(({ mode }) => {
   // the local api functions need the Bolna key, the Supabase secret key and the Supabase URL/key (to check who is calling)
   const prefixes = ['BOLNA_', 'VITE_SUPABASE_', 'SUPABASE_SECRET', 'SUPABASE_SERVICE'];
-  // .env is the source of truth: drop values copied into process.env by an earlier start, otherwise
-  // loadEnv keeps those stale copies and a key added to .env later never reaches the api functions
-  for (const k of Object.keys(process.env)) if (prefixes.some((p) => k.startsWith(p))) delete process.env[k];
+  // On a dev-server restart, drop only the values an earlier start copied into process.env, so a key
+  // added to .env later reaches the api functions. Values that were in the real environment from the
+  // start (e.g. Vercel's environment variables during a deploy, where there is no .env file) are kept.
+  globalThis.__curaStartEnv ??= { ...process.env };
+  for (const k of Object.keys(process.env)) {
+    if (prefixes.some((p) => k.startsWith(p)) && !(k in globalThis.__curaStartEnv)) delete process.env[k];
+  }
   const env = loadEnv(mode, process.cwd(), prefixes);
   return {
     plugins: [react(), localApi(env)],
