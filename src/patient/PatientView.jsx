@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, PhoneCall, CalendarDays, Clock,
   Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
+  ZoomIn,
 } from 'lucide-react';
 import { RiWhatsappFill } from '@remixicon/react';
 import { Modal, Select } from '../components/ui';
@@ -24,6 +25,7 @@ export default function PatientView({ userMenu }) {
   const [pid, setPid] = useState(null); // null = not picked yet, follow the default
   const p = state.patients.find((x) => x.id === pid) || own || state.patients[0];
   const [sheet, setSheet] = useState(false);
+  const [photo, setPhoto] = useState(null); // medicine whose photo is open
   const vitals = useMemo(() => (p ? makeVitals(p) : null), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) {
     // A patient login with no linked record gets no rows from the database (row-level security)
@@ -192,22 +194,42 @@ export default function PatientView({ userMenu }) {
               {meds.map((m, i) => {
                 const on = takenToday.has(m.name);
                 return (
-                  <button key={`${m.name}-${i}`} className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
+                  <div key={`${m.name}-${i}`} className="pd-med-wrap">
+                  <button className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
                     <span className="pd-med-top">
-                      <span className={`pd-med-ico pd-tint-${i % 6}`}>
-                        <Pill size={22} />
-                      </span>
+                      {m.photo ? (
+                        <span className="pd-med-photo">
+                          <img src={m.photo} alt="" loading="lazy" />
+                        </span>
+                      ) : (
+                        <span className={`pd-med-ico pd-tint-${i % 6}`}>
+                          <Pill size={22} />
+                        </span>
+                      )}
                       <span className="pd-med-n">{on ? <Check size={14} /> : String(i + 1).padStart(2, '0')}</span>
                     </span>
                     <b>{m.name}</b>
                     <small>{m.dose}</small>
                   </button>
+                  {m.photo && (
+                    <button type="button" className="pd-med-zoom" onClick={() => setPhoto(m)} aria-label={`See the photo of ${m.name}`} title="See photo">
+                      <ZoomIn size={14} />
+                    </button>
+                  )}
+                  </div>
                 );
               })}
             </div>
           </section>
         </div>
       </div>
+
+      {photo && (
+        <Modal open onClose={() => setPhoto(null)} title={photo.name} width={520}>
+          <img className="pd-photo-big" src={photo.photo} alt={`${photo.name} strip or box`} />
+          <p className="pd-photo-dose">{photo.dose}</p>
+        </Modal>
+      )}
 
       <aside className="pd-visit" aria-label="Your next visit">
         <div className="pd-visit-head">

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Pill, Plus, Trash2, Smartphone } from 'lucide-react';
+import { Pill, Plus, Trash2, Smartphone, Camera, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
 import { fullName, patientLine } from '../lib/utils';
 import { patientMeds, COMMON_MEDICINES, DOSE_TIMES } from '../lib/medicines';
+import { uploadMedicinePhoto, deleteMedicinePhoto } from '../lib/medicinePhotos';
 import './medicines.css';
 
 // Doctor assigns or removes a patient's medicines. Every change is dispatched to the shared store (synced to
@@ -15,6 +16,9 @@ export default function MedicinesEditor({ id, onClose }) {
   const [strength, setStrength] = useState('');
   const [time, setTime] = useState(DOSE_TIMES[0]);
   const listRef = useRef(null);
+  const fileRef = useRef(null);
+  const [photoFor, setPhotoFor] = useState(null); // index of the medicine getting a photo
+  const [uploading, setUploading] = useState(null);
   if (!p) return null;
 
   const prescribed = Array.isArray(p.medicines);
@@ -38,8 +42,39 @@ export default function MedicinesEditor({ id, onClose }) {
     requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }));
   };
 
+  // Photo of the strip / box, shown on the medicine in the patient app
+  const pickPhoto = (i) => {
+    setPhotoFor(i);
+    fileRef.current?.click();
+  };
+  const onPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const i = photoFor;
+    if (!file || i == null) return;
+    const m = meds[i];
+    setUploading(i);
+    try {
+      const url = await uploadMedicinePhoto(file);
+      save(meds.map((x, j) => (j === i ? { ...x, photo: url } : x)), `${p.doctor} added a photo of ${m.name}`);
+      if (m.photo) deleteMedicinePhoto(m.photo);
+      notify(`Photo added for ${m.name}`);
+    } catch (err) {
+      notify(`Couldn't add the photo: ${err.message}`, 'red');
+    } finally {
+      setUploading(null);
+    }
+  };
+  const removePhoto = (i) => {
+    const m = meds[i];
+    save(meds.map((x, j) => (j === i ? { name: x.name, dose: x.dose } : x)), `${p.doctor} removed the photo of ${m.name}`);
+    deleteMedicinePhoto(m.photo);
+    notify(`Photo removed for ${m.name}`, 'blue');
+  };
+
   const remove = (m) => {
     save(meds.filter((x) => x !== m), `${p.doctor} stopped ${m.name}`);
+    if (m.photo) deleteMedicinePhoto(m.photo);
     notify(`${m.name} removed`, 'blue');
   };
 
@@ -79,19 +114,33 @@ export default function MedicinesEditor({ id, onClose }) {
         {meds.length === 0 && <li className="med-empty">No medicines assigned yet. Add the first one below.</li>}
         {meds.map((m, i) => (
           <li key={`${m.name}-${i}`}>
-            <span className="med-ico">
-              <Pill size={16} />
-            </span>
+            {m.photo ? (
+              <span className="med-photo">
+                <img src={m.photo} alt={`${m.name} strip or box`} />
+                <button type="button" className="med-photo-x" onClick={() => removePhoto(i)} aria-label={`Remove the photo of ${m.name}`} title="Remove photo">
+                  <X size={12} />
+                </button>
+              </span>
+            ) : (
+              <span className="med-ico">
+                <Pill size={16} />
+              </span>
+            )}
             <span className="med-text">
               <b>{m.name}</b>
               <small>{m.dose || 'No dose given'}</small>
             </span>
+            <button type="button" className="med-photo-btn" onClick={() => pickPhoto(i)} disabled={uploading != null} title={m.photo ? 'Replace photo' : 'Add a photo of the strip or box'}>
+              <Camera size={15} /> {uploading === i ? 'Uploading…' : m.photo ? 'Replace' : 'Add photo'}
+            </button>
             <button className="med-remove" onClick={() => remove(m)} aria-label={`Remove ${m.name}`} title="Remove">
               <Trash2 size={15} />
             </button>
           </li>
         ))}
       </ul>
+
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
 
       <form className="med-form" onSubmit={add}>
         <label className="field med-name">
