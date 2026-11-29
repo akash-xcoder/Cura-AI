@@ -186,7 +186,7 @@ export default function AuthPage({ onHome }) {
                           Full name
                         </label>
                       </div>
-                      <input id="auth-name" name="name" type="text" autoFocus autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="auth-input" />
+                      <input id="auth-name" name="name" type="text" autoFocus autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="auth-input" placeholder="e.g. Priya Sharma" />
                     </div>
                   )}
 
@@ -207,6 +207,7 @@ export default function AuthPage({ onHome }) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="auth-input"
+                        placeholder="you@example.com"
                       />
                     </div>
                   )}
@@ -236,6 +237,7 @@ export default function AuthPage({ onHome }) {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           className="auth-input"
+                          placeholder={mode === 'login' ? 'Enter your password' : 'At least 6 characters'}
                           aria-invalid={error && !busy && password ? true : undefined}
                         />
                         <button type="button" className="auth-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
