@@ -1,3 +1,5 @@
+![Cura AI: Patient follow-up & care continuity](docs/banner.png)
+
 # Cura AI
 
 **AI-assisted patient follow-up and care continuity for clinics and hospitals.**
