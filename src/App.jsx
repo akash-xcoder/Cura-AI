@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Users, Stethoscope, Smartphone, RotateCcw, Search, ChevronRight, LogOut } from 'lucide-react';
+import { Users, Stethoscope, Smartphone, Search, ChevronRight, LogOut } from 'lucide-react';
 import CareTeam, { CARE_TABS } from './care/CareTeam';
 import DoctorDashboard from './doctor/DoctorDashboard';
 import PatientView from './patient/PatientView';
@@ -245,20 +245,6 @@ function Dashboards() {
           </button>
           <SyncBadge sync={sync} />
           <NotificationBell onGo={go} />
-          <button
-            className="top-icon"
-            aria-label="Reset demo data"
-            title="Reset demo data"
-            onClick={() => {
-              const shared = sync !== 'local';
-              if (window.confirm(shared ? 'Reset the clinic data to the demo starting point? This replaces the data in the shared database for everyone.' : 'Reset the demo to its starting data?')) {
-                dispatch({ type: 'RESET' });
-                notify('Demo data reset', 'blue');
-              }
-            }}
-          >
-            <RotateCcw size={16} />
-          </button>
           <span className="top-divider" aria-hidden="true" />
           {!lockedRole || lockedRole === 'care' ? (
             <button className="top-user" onClick={() => go({ tab: 'settings' })} title="Clinic settings" aria-label={`${userName}, open clinic settings`}>
