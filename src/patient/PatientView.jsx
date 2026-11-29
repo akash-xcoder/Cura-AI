@@ -12,7 +12,7 @@ import { patientMeds } from '../lib/medicines';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import TimePicker from './TimePicker';
-import { PatientEmergency } from '../components/UrgentCall';
+import { PatientEmergency, EmergencyCard } from '../components/UrgentCall';
 import './patient.css';
 
 export default function PatientView({ userMenu }) {
@@ -153,21 +153,7 @@ export default function PatientView({ userMenu }) {
             </p>
           </article>
 
-          {p.labUploaded ? (
-            <article className="pd-card pd-stat pd-widget pd-widget-done">
-              <span className="pd-round pd-round-green"><Check size={18} /></span>
-              <b>Lab report received</b>
-              <small>{p.reviewed ? 'Reviewed by your doctor' : 'Waiting for review'}</small>
-            </article>
-          ) : (
-            <article className={`pd-card pd-stat pd-widget ${p.callbackRequested ? 'pd-widget-done' : ''}`}>
-              <button className="pd-widget-btn" onClick={requestCallback} disabled={p.callbackRequested}>
-                <span className={`pd-round ${p.callbackRequested ? 'pd-round-green' : ''}`}>{p.callbackRequested ? <Check size={18} /> : <PhoneIncoming size={18} />}</span>
-                <b>{p.callbackRequested ? 'Call back requested' : 'Request a call back'}</b>
-                <small>{p.callbackRequested ? 'The care team will call today' : 'About visits, tests or medicines'}</small>
-              </button>
-            </article>
-          )}
+          <EmergencyCard p={p} />
         </section>
 
         <div className="pd-lower">

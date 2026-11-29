@@ -31,9 +31,8 @@ const timeAgo = (iso) => {
 };
 
 // ---- Patient side --------------------------------------------------------------------------
+// Status under the greeting once the patient has pressed Emergency (nothing before that)
 export function PatientEmergency({ p }) {
-  const { dispatch, notify } = useApp();
-  const [asking, setAsking] = useState(false);
   const uc = p.urgentCall;
   const open = isOpenUrgent(p);
 
@@ -62,10 +61,20 @@ export function PatientEmergency({ p }) {
       </section>
     );
   }
+  return null;
+}
+
+// The Emergency card in the patient's top row (where "Request a call back" used to be)
+export function EmergencyCard({ p }) {
+  const { dispatch, notify } = useApp();
+  const [asking, setAsking] = useState(false);
+  const open = isOpenUrgent(p);
   return (
-    <>
-      <button type="button" className="uc-sos" onClick={() => setAsking(true)}>
-        <Siren size={18} /> Emergency: talk to a doctor now
+    <article className={`pd-card pd-stat pd-widget uc-card ${open ? 'uc-card-sent' : ''}`}>
+      <button type="button" className="pd-widget-btn" onClick={() => setAsking(true)} disabled={open}>
+        <span className="pd-round uc-card-round">{open ? <Check size={18} /> : <Siren size={18} />}</span>
+        <b>{open ? 'Doctor alerted' : 'Emergency'}</b>
+        <small>{open ? (p.urgentCall.status === 'link-sent' ? 'Your video call is ready above' : 'A video call link is on its way') : 'Talk to a doctor now'}</small>
       </button>
       {asking && (
         <Modal open onClose={() => setAsking(false)} title="Talk to a doctor now?" width={420}>
@@ -94,7 +103,7 @@ export function PatientEmergency({ p }) {
           </div>
         </Modal>
       )}
-    </>
+    </article>
   );
 }
 

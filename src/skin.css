@@ -2859,3 +2859,18 @@ button[role='combobox'] > span:first-child {
 .pl-open { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .pl-linked { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; color: var(--ink-2); font-size: 0.86rem; }
 .pl-linked svg { color: #16a34a; flex: none; }
+
+/* Emergency card in the patient's top row */
+.uc-card {
+  background: linear-gradient(180deg, #fef2f2, #fee2e2);
+  box-shadow: inset 0 0 0 1.5px #fca5a5;
+}
+.uc-card .pd-widget-btn { color: #991b1b; }
+.uc-card b { color: #b91c1c !important; }
+.uc-card small { color: #b45353 !important; }
+.uc-card .uc-card-round { background: #dc2626 !important; color: #fff !important; }
+.uc-card:not(.uc-card-sent) .pd-widget-btn:hover .uc-card-round { transform: scale(1.06); box-shadow: 0 8px 18px -8px rgba(220, 38, 38, 0.8); }
+.uc-card.uc-card-sent { background: #fff7ed; box-shadow: inset 0 0 0 1.5px #fdba74; }
+.uc-card.uc-card-sent .uc-card-round { background: #ea580c !important; }
+.uc-card.uc-card-sent b { color: #9a3412 !important; }
+.uc-card.uc-card-sent small { color: #9a5a32 !important; }
