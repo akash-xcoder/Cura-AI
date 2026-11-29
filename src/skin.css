@@ -1220,6 +1220,10 @@ textarea:focus,
 .top-tools {
   min-width: 0;
   gap: 4px;
+  /* Always sit in the last column, right-aligned. Doctor/patient-only users
+     have no role switch, so without this the tools fell into the centre column. */
+  grid-column: -2 / -1;
+  justify-self: end;
 }
 .top-search {
   width: min(280px, 100%);
@@ -1300,7 +1304,7 @@ textarea:focus,
 }
 .top-user-text small {
   display: block;
-  max-width: 150px;
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
