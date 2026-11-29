@@ -4,6 +4,7 @@ import { useApp } from '../store/AppContext';
 import { Modal, Avatar, RiskBadge, GapTag, CallPill, Btn, Select } from '../components/ui';
 import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate } from '../lib/utils';
 import ScheduleCall from './ScheduleCall';
+import CallRecording from '../components/CallRecording';
 import { useVisitCalls } from '../lib/visitCalls';
 
 export default function QuickBrief({ id, onClose, onMedicines }) {
@@ -46,7 +47,7 @@ export default function QuickBrief({ id, onClose, onMedicines }) {
           <dt>Drop-off reason</dt>
           <dd>{p.call?.reason || '—'}</dd>
         </div>
-        {p.call && (
+        {p.call?.summary && (
           <div className="wide">
             <dt>Call summary</dt>
             <dd>{p.call.summary}</dd>
@@ -69,6 +70,8 @@ export default function QuickBrief({ id, onClose, onMedicines }) {
           <dd>{p.phone}</dd>
         </div>
       </dl>
+
+      {p.call && (p.call.recordingUrl || p.call.transcript?.length > 0) && <CallRecording call={p.call} patientName={p.firstName} collapsible />}
 
       {!resched && <ScheduleCall p={p} />}
 

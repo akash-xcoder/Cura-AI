@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Siren, FlaskConical, Clock3, ChevronRight, CalendarDays, Check, UserX, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useVisitCalls } from '../lib/visitCalls';
+import { useCallResults } from '../lib/callResults';
 import { DOCTORS } from '../data/seed';
 import { Avatar, Empty, Select, Btn, StatusPill } from '../components/ui';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge, EmptyState } from '../components/kit';
@@ -26,6 +27,7 @@ function doctorForUser(user) {
 export default function DoctorDashboard({ openPatient, onPatientOpened }) {
   const { state, dispatch, notify } = useApp();
   const { callForVisit } = useVisitCalls(); // AI call 2 min before each visit
+  useCallResults(); // save finished real AI calls (summary, transcript, recording) onto the patient
   const { user } = useAuth();
   // Defaults to the signed-in doctor; the picker still lets anyone switch to another doctor's view
   const [doctor, setDoctor] = useState(() => doctorForUser(user));

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge, Pencil } from 'lucide-react';
+import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Gauge, Pencil } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
+import CallRecording from '../components/CallRecording';
 import { riskScore } from '../lib/risk';
 import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO } from '../lib/utils';
 
@@ -277,16 +278,7 @@ export default function PatientDrawer({ id, onClose }) {
               <p className="small muted">
                 Called {fmtLongDate(p.call.at)}. {p.call.summary}
               </p>
-              <div className="transcript">
-                {p.call.transcript.map((l, i) => (
-                  <div key={i} className={`tx tx-${l.s}`}>
-                    <span className="tx-who">{l.s === 'ai' ? <Bot size={14} /> : <User size={14} />}</span>
-                    <p>
-                      <b>{l.s === 'ai' ? 'Cura AI' : p.firstName}</b> {l.t}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <CallRecording call={p.call} patientName={p.firstName} />
             </>
           )}
         </div>

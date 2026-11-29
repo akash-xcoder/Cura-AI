@@ -65,5 +65,5 @@ export function toExtracted(exec) {
   else if (preferredDate) outcome = 'Agreed to visit';
   else outcome = 'Drop-off reason logged';
 
-  return { outcome, reason, redFlag, preferredDate, summary: exec.summary || '', source: 'bolna', executionId: exec.id, recordingUrl: exec.recordingUrl };
+  return { outcome, reason, redFlag, preferredDate, summary: exec.summary || '', source: 'bolna', executionId: exec.id, recordingUrl: exec.recordingUrl, duration: exec.duration || null };
 }

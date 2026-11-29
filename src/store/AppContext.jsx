@@ -124,6 +124,7 @@ function base(state, action) {
       const { id, transcript, extracted } = action;
       const p = state.patients.find((x) => x.id === id);
       if (!p) return state;
+      if (extracted.executionId && p.call?.executionId === extracted.executionId) return state; // already saved (another tab)
       let s = updatePatient(state, id, (x) => {
         const next = {
           ...x,
