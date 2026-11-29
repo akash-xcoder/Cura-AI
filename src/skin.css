@@ -2575,3 +2575,44 @@ button[role='combobox'] > span:first-child {
 .sched-call-open {
   margin: 0 0 14px;
 }
+
+/* Doctor calendar: book / edit panels open as a right-hand sidebar instead of a floating popup */
+.pop-side-backdrop {
+  background: rgba(26, 31, 54, 0.18);
+  animation: pop-side-fade 0.18s ease;
+}
+.popover.pop-side {
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  left: auto;
+  width: min(380px, calc(100vw - 24px));
+  align-content: start;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  overflow-y: auto;
+  animation: pop-side-in 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.popover.pop-side header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.popover.pop-side header b {
+  font-size: 1.05rem;
+}
+.popover.pop-side .pop-actions {
+  margin-top: 6px;
+}
+@keyframes pop-side-in {
+  from { transform: translateX(24px); opacity: 0; }
+}
+@keyframes pop-side-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover.pop-side,
+  .pop-side-backdrop {
+    animation: none;
+  }
+}

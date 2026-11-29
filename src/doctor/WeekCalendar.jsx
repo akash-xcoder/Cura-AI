@@ -37,7 +37,7 @@ export default function WeekCalendar({ doctor }) {
   const gridStart = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const monthLabel = month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-  const weekLabel = `${parseISO(days[0]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${parseISO(days[5]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const weekLabel = `${parseISO(days[0]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${parseISO(days[6]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
   const openEdit = (e, a) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -216,8 +216,8 @@ function BookPopover({ book, patients, onClose, onSave }) {
 
   return (
     <>
-      <div className="pop-backdrop" onClick={onClose} />
-      <div className="popover" style={{ left: book.x, top: book.y }} role="dialog" aria-label="Book appointment">
+      <div className="pop-backdrop pop-side-backdrop" onClick={onClose} />
+      <div className="popover pop-side" role="dialog" aria-label="Book appointment">
         <header>
           <div>
             <b>Book appointment</b>
@@ -272,8 +272,8 @@ function EditPopover({ edit, patient, onClose, onSave }) {
 
   return (
     <>
-      <div className="pop-backdrop" onClick={onClose} />
-      <div className="popover" style={{ left: edit.x, top: edit.y }} role="dialog" aria-label="Edit appointment">
+      <div className="pop-backdrop pop-side-backdrop" onClick={onClose} />
+      <div className="popover pop-side" role="dialog" aria-label="Edit appointment">
         <header>
           <div>
             <b>{fullName(patient)}</b>
