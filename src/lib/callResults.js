@@ -5,13 +5,30 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../store/AppContext';
 import { getBolnaCall, parseTranscript, toExtracted, FINAL } from './bolna';
+import { useVisitCalls } from './visitCalls';
 
 const CHECK_EVERY_MS = 20000;
 
 export function useCallResults() {
   const { state, dispatch } = useApp();
+  const { callForVisit } = useVisitCalls();
   const stateRef = useRef(state);
   stateRef.current = state;
+  const callForVisitRef = useRef(callForVisit);
+  callForVisitRef.current = callForVisit;
+
+  // A visit the AI call booked gets the same reminder call 2 minutes before it as a staff booking.
+  // Only the tab that saved the result does this, after a short random wait and a re-check, so two
+  // open dashboards don't both queue a call.
+  const queueBookedReminder = (patientId, executionId) => {
+    setTimeout(() => {
+      const p = stateRef.current.patients.find((x) => x.id === patientId);
+      const b = p?.call?.booked;
+      if (!b || b.reminder || p.call.executionId !== executionId) return;
+      dispatch({ type: 'BOOKED_REMINDER_QUEUED', id: patientId });
+      callForVisitRef.current(patientId, b.date, b.start, 'Rescheduled');
+    }, 800 + Math.random() * 2500);
+  };
 
   useEffect(() => {
     let stop = false;
@@ -33,6 +50,7 @@ export function useCallResults() {
           if (FINAL.includes(exec.status) && exec.status !== 'stopped' && exec.status !== 'canceled') {
             dispatch({ type: 'UPDATE_SCHEDULED_CALL', id: p.id, patch: { logged: true } });
             dispatch({ type: 'COMPLETE_CALL', id: p.id, transcript: parseTranscript(exec.transcript), extracted: toExtracted(exec) });
+            queueBookedReminder(p.id, exec.id);
           }
         } catch {
           /* offline or session ended: try again on the next tick */

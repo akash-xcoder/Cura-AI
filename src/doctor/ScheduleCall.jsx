@@ -3,7 +3,7 @@ import { PhoneCall, PhoneOff, RefreshCw, Clock } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Btn } from '../components/ui';
 import { fullName, todayISO, fmtDate } from '../lib/utils';
-import { scheduleBolnaCall, stopBolnaCall, getBolnaCall, parseTranscript, toExtracted, FINAL } from '../lib/bolna';
+import { scheduleBolnaCall, stopBolnaCall, getBolnaCall, FINAL } from '../lib/bolna';
 import { gapPhrase } from '../lib/callScript';
 
 const LEAD_MINUTES = 2; // the AI calls this many minutes before the time the doctor sets
@@ -103,16 +103,17 @@ export default function ScheduleCall({ p }) {
     }
   };
 
-  // Check Bolna for the call's progress; a finished call is logged like any other AI call
+  // Check Bolna for the call's live progress. Saving the finished result (and booking any visit the
+  // patient agreed to) is left to the dashboard's call-result collector (lib/callResults.js).
   const check = async (quiet) => {
     if (!sc?.executionId) return;
     try {
       const exec = await getBolnaCall(sc.executionId);
-      if (exec.status !== sc.status) dispatch({ type: 'UPDATE_SCHEDULED_CALL', id: p.id, patch: { status: exec.status, error: exec.error || null } });
-      if (FINAL.includes(exec.status) && !sc.logged && exec.status !== 'stopped' && exec.status !== 'canceled') {
-        dispatch({ type: 'UPDATE_SCHEDULED_CALL', id: p.id, patch: { logged: true } });
-        dispatch({ type: 'COMPLETE_CALL', id: p.id, transcript: parseTranscript(exec.transcript), extracted: toExtracted(exec) });
-        notify(`Scheduled call to ${p.firstName}: ${STATUS_LABEL[exec.status] || exec.status}`, exec.status === 'completed' ? 'green' : 'red');
+      if (exec.status !== sc.status) {
+        dispatch({ type: 'UPDATE_SCHEDULED_CALL', id: p.id, patch: { status: exec.status, error: exec.error || null } });
+        if (FINAL.includes(exec.status) && exec.status !== 'stopped' && exec.status !== 'canceled') {
+          notify(`Scheduled call to ${p.firstName}: ${STATUS_LABEL[exec.status] || exec.status}`, exec.status === 'completed' ? 'green' : 'red');
+        }
       }
     } catch (e) {
       if (!quiet) notify(e.message, 'red');

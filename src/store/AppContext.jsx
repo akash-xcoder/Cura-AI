@@ -51,6 +51,23 @@ function upsertAppt(state, p, date, start, status, type) {
   ];
 }
 
+// Clinic visit starts: 9:00 AM to 4:30 PM (a 30 min visit ends by 5 PM)
+const FIRST_START = 9;
+const LAST_START = 16.5;
+// The start time to book for patient p on date: the wanted time if the doctor is free, otherwise the
+// nearest free time that day in 15-minute steps (the patient's own existing visit doesn't count)
+function freeStart(state, p, date, wanted) {
+  const want = Math.min(Math.max(wanted, FIRST_START), LAST_START);
+  const doctorsPatients = new Set(state.patients.filter((x) => x.doctor === p.doctor && x.id !== p.id).map((x) => x.id));
+  const busy = state.appts.filter((a) => a.date === date && doctorsPatients.has(a.patientId) && ACTIVE_APPT(a));
+  const free = (s) => !busy.some((a) => s < a.start + (a.duration || 0.5) && a.start < s + 0.5);
+  if (free(want)) return want;
+  for (let step = 0.25; step <= LAST_START - FIRST_START; step += 0.25) {
+    for (const s of [want + step, want - step]) if (s >= FIRST_START && s <= LAST_START && free(s)) return s;
+  }
+  return want;
+}
+
 function defaultType(p) {
   if (p.gapType === 'Pending Lab') return 'Lab review';
   if (p.gapType === 'Missed Appointment') return 'Rebooked visit';
@@ -135,14 +152,27 @@ function base(state, action) {
         return addTimeline(next, `AI call — ${extracted.outcome} (${extracted.reason})`, extracted.redFlag ? 'redflag' : 'call');
       });
       s = { ...s, callsTriggered: s.callsTriggered + 1 };
+      let booked = null;
       if (extracted.preferredDate && !extracted.redFlag) {
-        s = reschedule(s, id, extracted.preferredDate, 10, 'AI voice call');
+        // the date AND time the patient asked for, or the nearest free time if the doctor is busy then
+        const asked = extracted.preferredTime ?? 10;
+        const start = freeStart(s, p, extracted.preferredDate, asked);
+        s = reschedule(s, id, extracted.preferredDate, start, 'AI voice call');
+        booked = { date: extracted.preferredDate, start, asked, moved: start !== asked, reminder: false };
+        s = updatePatient(s, id, (x) => ({ ...x, call: { ...x.call, booked } }));
       }
       const alert = extracted.redFlag
         ? { id: uid('al'), kind: 'redflag', patientId: id, text: `${fullName(p)} reported worsening symptoms on AI call — ${p.doctor} notified`, time: nowStamp(), ack: false }
         : { id: uid('al'), kind: 'insight', patientId: id, text: `AI call with ${fullName(p)}: ${extracted.reason.toLowerCase()} — ${extracted.outcome.toLowerCase()}`, time: nowStamp(), ack: false };
       // Every call leaves one follow-up job for the care team
-      const tasks = state.settings.autoTasks === false ? s.tasks : [newTask(taskForCall(p, extracted)), ...s.tasks];
+      const task = taskForCall(p, extracted);
+      if (booked) {
+        task.text = `Visit booked from the AI call for ${fmtDate(booked.date)}, ${fmtHour(booked.start)}${
+          booked.moved ? ` (asked for ${fmtHour(booked.asked)}; ${p.doctor} was busy)` : ''
+        }. Confirm it with ${p.firstName}.`;
+        task.due = todayISO();
+      }
+      const tasks = state.settings.autoTasks === false ? s.tasks : [newTask(task), ...s.tasks];
       return { ...s, alerts: [alert, ...s.alerts], tasks };
     }
 
@@ -220,6 +250,10 @@ function base(state, action) {
         if (changes.length === 0) return p;
         return addTimeline({ ...p, ...action.patch }, changes.join(', '), 'review');
       });
+
+    // The visit booked from an AI call has had its reminder call queued
+    case 'BOOKED_REMINDER_QUEUED':
+      return updatePatient(state, action.id, (p) => (p.call?.booked ? { ...p, call: { ...p.call, booked: { ...p.call.booked, reminder: true } } } : p));
 
     // Doctor schedules an AI call (placed by Bolna a couple of minutes before the set time)
     case 'SCHEDULE_CALL':
