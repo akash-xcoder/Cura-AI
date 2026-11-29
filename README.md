@@ -220,18 +220,6 @@ Every table also has `created_at` and `updated_at` (kept current by a trigger).
 - A **Supabase** project (the free tier is enough).
 - Optional: a **Bolna** account for real AI phone calls.
 
-### Install and run
-
-```bash
-git clone https://github.com/krishnaxcoder-ctrl/cura-ai.git
-cd cura-ai
-npm install
-cp .env.example .env      # then fill in the values (see below)
-npm run dev
-```
-
-Open http://localhost:5173. You will be sent to `/login`; create an account at `/signup` first.
-
 ### Available scripts
 
 | Command | What it does |
