@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useRef } from 'react';
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import * as AButton from '@/components/align/button';
 import * as AModal from '@/components/align/modal';
@@ -133,7 +133,9 @@ export function Modal({ open, onClose, title, children, width = 560, footer }) {
 // onSwitch(id): a click on the page behind the drawer that lands on an element marked
 // data-open-patient switches the drawer to that patient in one click instead of just closing it.
 export function Drawer({ open, onClose, children, title, onSwitch }) {
+  const switching = useRef(false);
   const onPointerDownOutside = (e) => {
+    switching.current = false;
     if (!onSwitch) return;
     const { clientX: x, clientY: y } = e.detail.originalEvent;
     // Hit-test by position: the open dialog sets pointer-events: none on the page, so elementsFromPoint skips it
@@ -143,11 +145,18 @@ export function Drawer({ open, onClose, children, title, onSwitch }) {
     });
     if (!hit) return;
     e.preventDefault();
+    switching.current = true;
     onSwitch(hit.dataset.openPatient);
   };
   return (
     <ADrawer.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <ADrawer.Content className="max-w-[560px]" aria-describedby={undefined} onPointerDownOutside={onPointerDownOutside}>
+      <ADrawer.Content className="max-w-[560px]" aria-describedby={undefined} onPointerDownOutside={onPointerDownOutside}
+        onOverlayClick={() => {
+          // clicking another patient's row switches to them; any other click outside closes the drawer
+          if (switching.current) switching.current = false;
+          else onClose();
+        }}
+      >
         <ADrawer.Title className="sr-only">{title}</ADrawer.Title>
         <ADrawer.Close className="absolute right-4 top-4 z-10" asChild>
           <button className="icon-btn" aria-label="Close"><X size={16} /></button>

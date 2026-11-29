@@ -43,11 +43,14 @@ DrawerOverlay.displayName = 'DrawerOverlay';
 
 const DrawerContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...rest }, forwardedRef) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { onOverlayClick?: () => void }
+>(({ className, children, onOverlayClick, ...rest }, forwardedRef) => {
   return (
     <DrawerPortal>
-      <DrawerOverlay>
+      <DrawerOverlay
+        // a click on the dimmed area beside the panel (not inside it)
+        onClick={onOverlayClick ? (e) => e.target === e.currentTarget && onOverlayClick() : undefined}
+      >
         <DialogPrimitive.Content
           ref={forwardedRef}
           className={cn(
