@@ -794,3 +794,13 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* "By creating an account you agree to…" under the sign-up button */
+.auth-consent {
+  margin: 10px 0 0;
+  color: #687385;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  text-align: center;
+}
+.auth-consent a { color: #675dff; font-weight: 500; }

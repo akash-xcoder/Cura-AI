@@ -419,8 +419,17 @@ function base(state, action) {
     case 'REMOTE_CHANGE':
       return applyRemote(state, action.change);
 
-    case 'RESET':
-      return makeSeed();
+    case 'RESET': {
+      // Back to the demo data, but never break sign-ins: demo patients keep their linked logins,
+      // patients who have their own login (e.g. signed up themselves) are kept, and the live-call
+      // setting survives. A plain reset used to unlink every patient account.
+      const seed = makeSeed();
+      const linked = Object.fromEntries(state.patients.filter((p) => p.userId).map((p) => [p.id, p]));
+      const seedIds = new Set(seed.patients.map((p) => p.id));
+      const patients = seed.patients.map((p) => (linked[p.id] ? { ...p, userId: linked[p.id].userId, email: linked[p.id].email } : p));
+      const ownLogins = state.patients.filter((p) => p.userId && !seedIds.has(p.id));
+      return { ...seed, patients: [...ownLogins, ...patients], settings: { ...seed.settings, liveCalls: state.settings.liveCalls || seed.settings.liveCalls } };
+    }
 
     default:
       return state;

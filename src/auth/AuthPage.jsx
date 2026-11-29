@@ -276,6 +276,12 @@ export default function AuthPage({ onHome }) {
                       : { login: 'Sign in', signup: 'Create account', forgot: 'Send reset link', recover: 'Save new password' }[mode]}
                   </button>
 
+                  {mode === 'signup' && (
+                    <p className="auth-consent">
+                      By creating an account you agree to the <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>.
+                    </p>
+                  )}
+
                   {mode === 'login' && (
                     <>
                       <div className="auth-divider">Or try a demo account</div>
@@ -310,9 +316,7 @@ export default function AuthPage({ onHome }) {
 
         <footer className="auth-footer">
           <span>&copy; Cura AI</span>
-          <a href="#privacy" onClick={(e) => e.preventDefault()}>
-            Privacy &amp; terms
-          </a>
+          <a href="/privacy">Privacy &amp; terms</a>
         </footer>
       </div>
     </div>

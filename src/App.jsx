@@ -11,6 +11,7 @@ import { todayISO, addDays } from './lib/utils';
 import { useAuth, displayNameOf } from './auth/AuthProvider';
 import AuthPage, { AuthSpinner } from './auth/AuthPage';
 import HomePage from './home/HomePage';
+import LegalPage from './legal/LegalPage';
 import { StaffEmergencyBanner } from './components/UrgentCall';
 
 const ROLES = [
@@ -61,6 +62,10 @@ const NEXT_KEY = 'cura.next'; // page a signed-out visitor asked for, restored a
 export default function App() {
   const { loading, signedIn, recovery, user } = useAuth();
   const userId = user?.id;
+
+  // Privacy & Terms are public: shown whether or not someone is signed in
+  const legalPath = window.location.pathname.replace(/\/+$/, '');
+  if (legalPath === '/privacy' || legalPath === '/terms') return <LegalPage />;
 
   if (loading) return <AuthSpinner />;
   if (!signedIn || recovery) return <SignedOut recovery={recovery} />;
