@@ -11,6 +11,7 @@ import { DOCTORS } from '../data/seed';
 import { patientMeds } from '../lib/medicines';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
+import TimePicker from './TimePicker';
 import './patient.css';
 
 export default function PatientView({ userMenu }) {
@@ -424,9 +425,13 @@ const longDay = (d) => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'lon
 // Calendly-style picker: visit details, a month calendar, then the free times for the chosen day
 function BookingModal({ p, specialty, onClose }) {
   const { state, dispatch, notify } = useApp();
-  const first = addDays(todayISO(), 1);
-  const last = addDays(todayISO(), 45);
-  const isOpenDay = (d) => d >= first && d <= last && new Date(`${d}T00:00`).getDay() !== 0; // clinic shut on Sundays
+  // Today is bookable too (handy for testing), even on a Sunday; other Sundays the clinic is shut
+  const today = todayISO();
+  const first = today;
+  const last = addDays(today, 45);
+  const isOpenDay = (d) => d >= first && d <= last && (d === today || new Date(`${d}T00:00`).getDay() !== 0);
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+  const isPast = (h) => date === today && h <= nowH; // times already gone today
   const firstOpen = Array.from({ length: 7 }, (_, i) => addDays(first, i)).find(isOpenDay);
   const [date, setDate] = useState(firstOpen);
   const [month, setMonth] = useState(() => {
@@ -447,7 +452,7 @@ function BookingModal({ p, specialty, onClose }) {
   // Hide times the same doctor already has booked
   const docPatients = new Set(state.patients.filter((x) => x.doctor === p.doctor).map((x) => x.id));
   const busy = state.appts.filter((a) => a.date === date && docPatients.has(a.patientId) && !['Cancelled', 'Missed'].includes(a.status));
-  const free = TIME_SLOTS.filter((s) => !busy.some((a) => s >= a.start && s < a.start + (a.duration || 0.5)));
+  const free = TIME_SLOTS.filter((s) => !isPast(s) && !busy.some((a) => s >= a.start && s < a.start + (a.duration || 0.5)));
 
   // Any time to the minute, as fractional hours (10:15 -> 10.25), checked against clinic hours
   // (a 30 min visit starting 9:00 AM to 4:30 PM) and the doctor's existing bookings
@@ -458,12 +463,15 @@ function BookingModal({ p, specialty, onClose }) {
       ? ''
       : exactHours < 9 || exactHours > 16.5
         ? 'The clinic takes visits from 9:00 AM to 4:30 PM.'
-        : busy.some((a) => exactHours < a.start + (a.duration || VISIT) && a.start < exactHours + VISIT)
-          ? `${p.doctor} is busy then. Try another time.`
-          : '';
-  const pickExact = () => {
+        : isPast(exactHours)
+          ? 'That time has already passed today. Pick a later time.'
+          : busy.some((a) => exactHours < a.start + (a.duration || VISIT) && a.start < exactHours + VISIT)
+            ? `${p.doctor} is busy then. Try another time.`
+            : '';
+  useEffect(() => {
     if (exactHours != null && !exactError) setSlot(exactHours);
-  };
+    else if (exact) setSlot(null);
+  }, [exact, exactError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const book = () => {
     dispatch({ type: 'RESCHEDULE', id: p.id, date, start: slot, source: 'patient app' });
@@ -526,23 +534,14 @@ function BookingModal({ p, specialty, onClose }) {
           <div className="bk-exact">
             <label htmlFor="bk-exact-time">Pick an exact time</label>
             <div className="bk-exact-row">
-              <input
+              <TimePicker
                 id="bk-exact-time"
-                type="time"
-                step="60"
-                min="09:00"
-                max="16:30"
                 value={exact}
-                onChange={(e) => {
-                  setExact(e.target.value);
-                  setSlot(null);
-                }}
-                aria-invalid={exactError ? true : undefined}
+                onChange={setExact}
+                invalid={!!exactError}
               />
-              {slot != null && slot === exactHours ? (
+              {exactHours != null && !exactError && (
                 <button type="button" className="bk-exact-go confirm" onClick={book}>Confirm</button>
-              ) : (
-                <button type="button" className="bk-exact-go" disabled={exactHours == null || !!exactError} onClick={pickExact}>Select</button>
               )}
             </div>
             {exactError && <small className="bk-exact-err">{exactError}</small>}
