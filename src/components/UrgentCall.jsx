@@ -109,7 +109,7 @@ export function EmergencyCard({ p }) {
 
 // ---- Staff side: banner on the doctor and care team dashboards ----------------------------
 export function StaffEmergencyBanner({ byName, onOpenPatient }) {
-  const { state } = useApp();
+  const { state, dispatch, notify } = useApp();
   const [linkFor, setLinkFor] = useState(null); // patient id
   const open = state.patients.filter(isOpenUrgent).sort((a, b) => b.urgentCall.at.localeCompare(a.urgentCall.at));
   if (open.length === 0) return null;
@@ -136,8 +136,20 @@ export function StaffEmergencyBanner({ byName, onOpenPatient }) {
                   <Video size={15} /> Join
                 </a>
               )}
-              <button type="button" className="uc-btn" onClick={() => setLinkFor(p.id)}>
+              <button type="button" className={`uc-btn ${p.urgentCall.status === 'link-sent' ? 'ghost' : ''}`} onClick={() => setLinkFor(p.id)}>
                 <Video size={15} /> {p.urgentCall.status === 'requested' ? 'Start video call' : 'Change link'}
+              </button>
+              <button
+                type="button"
+                className="uc-btn ghost uc-btn-close"
+                title="Close: the call is done or the request is handled"
+                aria-label={`Close the emergency request for ${fullName(p)}`}
+                onClick={() => {
+                  dispatch({ type: 'URGENT_CLOSE', id: p.id, by: byName });
+                  notify(`Emergency request for ${p.firstName} closed`);
+                }}
+              >
+                <X size={15} /> Close
               </button>
             </div>
           </div>
