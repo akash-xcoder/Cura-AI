@@ -33,7 +33,7 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 16px;
-  padding: 18px max(16px, calc((100% - 1120px) / 2));
+  padding: 18px max(16px, calc((100% - 1280px) / 2));
   background: rgba(238, 243, 251, 0.82);
   backdrop-filter: saturate(160%) blur(12px);
 }
@@ -136,7 +136,7 @@
 /* ===== Hero ===== */
 .home-hero {
   position: relative;
-  padding: 40px max(16px, calc((100% - 1120px) / 2)) 0;
+  padding: 40px max(16px, calc((100% - 1280px) / 2)) 0;
   background:
     radial-gradient(60% 50% at 50% 60%, rgba(255, 255, 255, 0.9), transparent 70%),
     linear-gradient(180deg, var(--home-bg), #dfe8f6);
@@ -340,7 +340,7 @@
 
 /* ===== Sections ===== */
 .home-section {
-  padding: 88px max(16px, calc((100% - 1120px) / 2));
+  padding: 88px max(16px, calc((100% - 1280px) / 2));
   text-align: center;
   scroll-margin-top: 70px;
 }
@@ -431,7 +431,7 @@
 
 /* ===== Final call to action ===== */
 .home-final {
-  margin: 0 max(16px, calc((100% - 1120px) / 2)) 64px;
+  margin: 0 max(16px, calc((100% - 1280px) / 2)) 64px;
   padding: 56px 24px;
   border-radius: 28px;
   background: linear-gradient(120deg, var(--home-brand), var(--home-brand-2));
@@ -459,7 +459,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  padding: 24px max(16px, calc((100% - 1120px) / 2));
+  padding: 24px max(16px, calc((100% - 1280px) / 2));
   border-top: 1px solid var(--home-line);
   color: var(--home-ink-3);
   font-size: 0.85rem;
