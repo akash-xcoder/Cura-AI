@@ -2,7 +2,8 @@ import { Btn, Select } from '../components/ui';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
-import { addDays, todayISO, startOfWeek, parseISO, toISO, fmtHour, fullName, TIME_SLOTS } from '../lib/utils';
+import { addDays, todayISO, startOfWeek, parseISO, toISO, fmtHour, fullName } from '../lib/utils';
+import TimePicker, { hoursToHHMM, hhmmToHours } from '../patient/TimePicker';
 
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 const HOUR_PX = 72;
@@ -212,7 +213,6 @@ function BookPopover({ book, patients, onClose, onSave }) {
   const [start, setStart] = useState(book.start);
   const [apptType, setApptType] = useState('Follow-up');
   const dateLabel = parseISO(book.date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
-  const slots = TIME_SLOTS.includes(book.start) ? TIME_SLOTS : [...TIME_SLOTS, book.start].sort((a, b) => a - b);
 
   return (
     <>
@@ -241,16 +241,10 @@ function BookPopover({ book, patients, onClose, onSave }) {
                 ))}
               </Select>
             </label>
-            <label className="field">
+            <div className="field">
               <span>Time</span>
-              <Select value={start} onChange={(e) => setStart(Number(e.target.value))}>
-                {slots.map((s) => (
-                  <option key={s} value={s}>
-                    {fmtHour(s)}
-                  </option>
-                ))}
-              </Select>
-            </label>
+              <TimePicker value={hoursToHHMM(start)} onChange={(v) => setStart(hhmmToHours(v))} />
+            </div>
             <label className="field">
               <span>Visit type</span>
               <input value={apptType} onChange={(e) => setApptType(e.target.value)} placeholder="Follow-up" />
@@ -275,7 +269,6 @@ function EditPopover({ edit, patient, onClose, onSave }) {
   const [date, setDate] = useState(appt.date);
   const [start, setStart] = useState(appt.start);
   const [status, setStatus] = useState(appt.status);
-  const slots = TIME_SLOTS.includes(appt.start) ? TIME_SLOTS : [...TIME_SLOTS, appt.start].sort((a, b) => a - b);
 
   return (
     <>
@@ -296,16 +289,10 @@ function EditPopover({ edit, patient, onClose, onSave }) {
           <span>Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
-        <label className="field">
+        <div className="field">
           <span>Time</span>
-          <Select value={start} onChange={(e) => setStart(Number(e.target.value))}>
-            {slots.map((s) => (
-              <option key={s} value={s}>
-                {fmtHour(s)}
-              </option>
-            ))}
-          </Select>
-        </label>
+          <TimePicker value={hoursToHHMM(start)} onChange={(v) => setStart(hhmmToHours(v))} />
+        </div>
         <label className="field">
           <span>Status</span>
           <Select value={status} onChange={(e) => setStatus(e.target.value)}>

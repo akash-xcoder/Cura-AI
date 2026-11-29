@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock, ChevronDown } from 'lucide-react';
+import './timepicker.css';
 
 // Clinic visit hours: starts from 9:00 AM to 4:30 PM (a 30 min visit ends by 5 PM)
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16];
@@ -7,6 +8,9 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const LAST_START = { h: 16, m: 30 };
 
 const pad = (n) => String(n).padStart(2, '0');
+// 10.25 <-> "10:15": appointments store start times as fractional hours
+export const hoursToHHMM = (h) => `${pad(Math.floor(h))}:${pad(Math.round((h - Math.floor(h)) * 60))}`;
+export const hhmmToHours = (v) => Number(v.slice(0, 2)) + Number(v.slice(3)) / 60;
 const hourLabel = (h) => `${h % 12 === 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}`;
 export const fmtExact = (v) => {
   if (!/^\d{2}:\d{2}$/.test(v || '')) return '';
@@ -18,6 +22,7 @@ export const fmtExact = (v) => {
 // value / onChange use "HH:MM" in 24-hour time, like <input type="time">.
 export default function TimePicker({ id, value, onChange, invalid, placeholder = 'Select a time' }) {
   const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false); // open upwards when there's no room below
   const wrap = useRef(null);
   const hourCol = useRef(null);
   const minCol = useRef(null);
@@ -58,7 +63,13 @@ export default function TimePicker({ id, value, onChange, invalid, placeholder =
         type="button"
         id={id}
         className={`tp-trigger ${invalid ? 'tp-invalid' : ''} ${value ? '' : 'tp-empty'}`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!open) {
+            const r = wrap.current.getBoundingClientRect();
+            setUp(window.innerHeight - r.bottom < 330 && r.top > 330);
+          }
+          setOpen((o) => !o);
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
@@ -68,7 +79,7 @@ export default function TimePicker({ id, value, onChange, invalid, placeholder =
       </button>
 
       {open && (
-        <div className="tp-panel" role="dialog" aria-label="Choose a time">
+        <div className={`tp-panel ${up ? 'tp-up' : ''}`} role="dialog" aria-label="Choose a time">
           <div className="tp-cols">
             <div className="tp-col">
               <span className="tp-col-head">Hour</span>
