@@ -46,11 +46,13 @@ export function useVisitCalls() {
       if (!p) return;
       if (!OPEN.includes(status)) return cancelCallFor(patientId);
       const target = visitDate(date, start);
-      const callAt = new Date(target.getTime() - LEAD_MINUTES * 60 * 1000);
-      if (callAt.getTime() - Date.now() < 60 * 1000) {
-        notify(`Visit saved. No AI call: ${fmt12(target)} is too soon (the call goes ${LEAD_MINUTES} min before).`, 'blue');
+      if (target.getTime() <= Date.now()) {
+        notify(`Visit saved. No AI call: ${fmt12(target)} has already passed.`, 'blue');
         return;
       }
+      // 2 min before the visit; a visit booked less than 3 min ahead is called 1 min from now instead
+      // (Bolna needs a little time to queue the call), so a demo never has to wait
+      const callAt = new Date(Math.max(target.getTime() - LEAD_MINUTES * 60 * 1000, Date.now() + 60 * 1000));
       // Same visit time already queued: nothing to do
       const sc = p.scheduledCall;
       if (sc && !FINAL.includes(sc.status) && sc.at === target.toISOString()) return;
@@ -77,7 +79,8 @@ export function useVisitCalls() {
             auto: true,
           },
         });
-        notify(`AI will call ${p.firstName} at ${fmt12(callAt)}, ${LEAD_MINUTES} min before the visit`, 'blue');
+        const mins = Math.round((target - callAt) / 60000);
+        notify(`AI will call ${p.firstName} at ${fmt12(callAt)}${mins > 0 ? `, ${mins} min before the visit` : ''}`, 'blue');
       } catch (e) {
         notify(`Visit saved. AI call not scheduled: ${e.message}`, 'red');
       }

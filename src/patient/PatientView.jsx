@@ -478,16 +478,14 @@ function BookingModal({ p, specialty, onClose }) {
   const busy = state.appts.filter((a) => a.date === date && docPatients.has(a.patientId) && !['Cancelled', 'Missed'].includes(a.status));
   const free = TIME_SLOTS.filter((s) => !isPast(s) && !busy.some((a) => s >= a.start && s < a.start + (a.duration || 0.5)));
 
-  // Any time to the minute, as fractional hours (10:15 -> 10.25), checked against clinic hours
-  // (a 30 min visit starting 9:00 AM to 4:30 PM) and the doctor's existing bookings
+  // Any time of day to the minute, as fractional hours (10:15 -> 10.25), checked against the clock
+  // (not already gone today) and the doctor's existing bookings
   const VISIT = 0.5;
   const exactHours = /^\d{2}:\d{2}$/.test(exact) ? Number(exact.slice(0, 2)) + Number(exact.slice(3)) / 60 : null;
   const exactError =
     exactHours == null
       ? ''
-      : exactHours < 9 || exactHours > 16.5
-        ? 'The clinic takes visits from 9:00 AM to 4:30 PM.'
-        : isPast(exactHours)
+      : isPast(exactHours)
           ? 'That time has already passed today. Pick a later time.'
           : busy.some((a) => exactHours < a.start + (a.duration || VISIT) && a.start < exactHours + VISIT)
             ? `${p.doctor} is busy then. Try another time.`

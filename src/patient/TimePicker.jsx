@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock, ChevronDown } from 'lucide-react';
 import './timepicker.css';
 
-// Clinic visit hours: starts from 9:00 AM to 4:30 PM (a 30 min visit ends by 5 PM)
-const HOURS = [9, 10, 11, 12, 13, 14, 15, 16];
+// Any time of day (so a demo can book a visit a few minutes from now, even late at night).
+// The last start is 11:30 PM so a 30 min visit still ends the same day.
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
-const LAST_START = { h: 16, m: 30 };
+const LAST_START = { h: 23, m: 30 };
 
 const pad = (n) => String(n).padStart(2, '0');
 // 10.25 <-> "10:15": appointments store start times as fractional hours
@@ -46,7 +47,8 @@ export default function TimePicker({ id, value, onChange, invalid, placeholder =
   useEffect(() => {
     if (!open) return;
     for (const col of [hourCol.current, minCol.current]) {
-      const on = col?.querySelector('[aria-selected="true"]');
+      // nothing chosen yet: start the hour list at the current hour
+      const on = col?.querySelector('[aria-selected="true"]') || (col === hourCol.current ? col?.children[new Date().getHours()] : null);
       if (on) col.scrollTop = on.offsetTop - col.clientHeight / 2 + on.clientHeight / 2;
     }
   }, [open]);
