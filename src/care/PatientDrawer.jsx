@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Bot, User, Gauge, Pencil } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
@@ -15,6 +15,11 @@ export default function PatientDrawer({ id, onClose }) {
   const [tab, setTab] = useState('Timeline');
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState(false);
+  // Switching to another patient closes the editor and clears the half-typed note
+  useEffect(() => {
+    setEditing(false);
+    setNote('');
+  }, [id]);
   const p = state.patients.find((x) => x.id === id);
   if (!p) return null;
   const d = daysOverdue(p);
@@ -30,7 +35,7 @@ export default function PatientDrawer({ id, onClose }) {
   };
 
   return (
-    <Drawer open={!!p} onClose={onClose} title={fullName(p)}>
+    <Drawer open={!!p} onClose={onClose} title={fullName(p)} onSwitch={care.openDetail}>
       <header className="drawer-head">
         <Avatar p={p} size={52} />
         <div>

@@ -2531,3 +2531,8 @@ button[role='combobox'] > span:first-child {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Patient directory: the whole row opens the patient */
+.ptable tr.row-open {
+  cursor: pointer;
+}

@@ -191,7 +191,16 @@ export default function Directory() {
                 const closed = CLOSED.includes(p.status);
                 const on = picked.has(p.id);
                 return (
-                  <tr key={p.id} className={`${p.call?.redFlag && !p.reviewed ? 'row-flag' : ''} ${on ? 'row-picked' : ''}`}>
+                  <tr
+                    key={p.id}
+                    data-open-patient={p.id}
+                    className={`row-open ${p.call?.redFlag && !p.reviewed ? 'row-flag' : ''} ${on ? 'row-picked' : ''}`}
+                    // Clicking anywhere on the row opens the patient, except on its own buttons and checkbox
+                    onClick={(e) => {
+                      if (e.target.closest('button, a, input, select, textarea, label')) return;
+                      care.openDetail(p.id);
+                    }}
+                  >
                     <td className="th-check">
                       <button className={`task-check ${on ? 'on' : ''}`} role="checkbox" aria-checked={on} aria-label={`Select ${fullName(p)}`} onClick={() => toggle(p.id)}>
                         {on && <Check size={13} strokeWidth={3} />}
@@ -203,8 +212,7 @@ export default function Directory() {
                         <span>
                           <b>{fullName(p)}</b>
                           <small className="muted">
-                            {p.condition}, {p.age}
-                            {p.gender[0]}
+                            {[p.condition, `${p.age || ''}${p.gender?.[0] || ''}`].filter(Boolean).join(', ')}
                           </small>
                         </span>
                       </button>

@@ -130,10 +130,24 @@ export function Modal({ open, onClose, title, children, width = 560, footer }) {
   );
 }
 
-export function Drawer({ open, onClose, children, title }) {
+// onSwitch(id): a click on the page behind the drawer that lands on an element marked
+// data-open-patient switches the drawer to that patient in one click instead of just closing it.
+export function Drawer({ open, onClose, children, title, onSwitch }) {
+  const onPointerDownOutside = (e) => {
+    if (!onSwitch) return;
+    const { clientX: x, clientY: y } = e.detail.originalEvent;
+    // Hit-test by position: the open dialog sets pointer-events: none on the page, so elementsFromPoint skips it
+    const hit = [...document.querySelectorAll('[data-open-patient]')].find((el) => {
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    });
+    if (!hit) return;
+    e.preventDefault();
+    onSwitch(hit.dataset.openPatient);
+  };
   return (
     <ADrawer.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <ADrawer.Content className="max-w-[560px]" aria-describedby={undefined}>
+      <ADrawer.Content className="max-w-[560px]" aria-describedby={undefined} onPointerDownOutside={onPointerDownOutside}>
         <ADrawer.Title className="sr-only">{title}</ADrawer.Title>
         <ADrawer.Close className="absolute right-4 top-4 z-10" asChild>
           <button className="icon-btn" aria-label="Close"><X size={16} /></button>
