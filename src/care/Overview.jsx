@@ -62,8 +62,8 @@ export default function Overview() {
         description={`${m.overdue} patient${m.overdue === 1 ? '' : 's'} need outreach today across ${m.total} tracked care gaps.`}
         actions={
           <>
-            <Btn variant="ghost" onClick={() => care.goTo('outreach')}>
-              <MessageCircle size={15} /> Run outreach
+            <Btn variant="ghost" onClick={() => care.goTo('directory')}>
+              <MessageCircle size={15} /> Contact patients
             </Btn>
             <Btn variant="primary" onClick={() => care.goTo('register')}>
               <UserPlus size={15} /> Register patient

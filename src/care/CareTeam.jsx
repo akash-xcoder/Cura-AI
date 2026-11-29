@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, PhoneCall, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, Bell, FileBarChart, BookOpen, Route, UserX, FlaskConical, Gauge, PieChart, PhoneOutgoing } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, FlaskConical, Gauge } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
 import Registration from './Registration';
-import Outreach from './Outreach';
 import Tasks from './Tasks';
 import Activity from './Activity';
 import Settings from './Settings';
@@ -12,15 +11,11 @@ import Reception from './pages/Reception';
 import Appointments from './pages/Appointments';
 import FollowUpCalendar from './pages/FollowUpCalendar';
 import Reports from './pages/Reports';
-import Guides from './pages/Guides';
 import PatientProgress from './pages/PatientProgress';
 import NoShowFollowups from './pages/NoShowFollowups';
 import LabTracker from './pages/LabTracker';
 import DoctorKpis from './pages/DoctorKpis';
-import IntakeAnalysis from './pages/IntakeAnalysis';
 import SeverePatients from './pages/SeverePatients';
-import Notifications from './pages/Notifications';
-import ReminderCalls from './pages/ReminderCalls';
 import { useCallResults } from '../lib/callResults';
 import PatientDrawer from './PatientDrawer';
 import WhatsAppModal from './WhatsAppModal';
@@ -38,19 +33,14 @@ export const CARE_TABS = [
   { id: 'appointments', label: 'Appointments', icon: CalendarCheck, page: Appointments },
   { id: 'noshow', label: 'No-show follow-ups', icon: UserX, page: NoShowFollowups },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
-  { id: 'outreach', label: 'Outreach simulator', icon: PhoneCall },
-  { id: 'reminders', label: 'Reminder calls', icon: PhoneOutgoing, page: ReminderCalls },
   { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
   { id: 'labs', label: 'Lab tracker', icon: FlaskConical, page: LabTracker },
   { id: 'progress', label: 'Patient progress', icon: Route, page: PatientProgress },
   { id: 'analytics', label: 'Call analytics', icon: LineChart, group: 'Insights' },
   { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },
   { id: 'kpi', label: 'Doctor KPIs', icon: Gauge, page: DoctorKpis },
-  { id: 'intake', label: 'Intake analysis', icon: PieChart, page: IntakeAnalysis },
   { id: 'activity', label: 'Activity log', icon: History },
-  { id: 'notifications', label: 'Notifications', icon: Bell, page: Notifications },
   { id: 'register', label: 'Register patient', icon: UserPlus, group: 'Manage' },
-  { id: 'guides', label: 'All guides', icon: BookOpen, page: Guides },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
 
@@ -87,8 +77,7 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
   };
 
   const redFlags = state.patients.filter((p) => p.call?.redFlag && !p.reviewed).length;
-  const unread = state.alerts.filter((a) => !a.ack).length;
-  const counts = { directory: overdue, tasks: openTasks, severe: redFlags, notifications: unread };
+  const counts = { directory: overdue, tasks: openTasks, severe: redFlags };
   // Pages added later register themselves on the tab entry
   const ExtraPage = CARE_TABS.find((t) => t.id === tab)?.page;
 
@@ -102,7 +91,7 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
               <button className={`side-link ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
                 <t.icon size={17} />
                 <span>{t.label}</span>
-                {counts[t.id] > 0 && <b className={`side-count ${t.id === 'tasks' || t.id === 'notifications' ? 'neutral' : ''}`}>{counts[t.id]}</b>}
+                {counts[t.id] > 0 && <b className={`side-count ${t.id === 'tasks' ? 'neutral' : ''}`}>{counts[t.id]}</b>}
               </button>
             </div>
           ))}
@@ -121,7 +110,6 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
           {tab === 'tasks' && <Tasks />}
           {tab === 'activity' && <Activity />}
           {tab === 'register' && <Registration onDone={() => setTab('directory')} />}
-          {tab === 'outreach' && <Outreach />}
           {tab === 'settings' && <Settings />}
           {ExtraPage && <ExtraPage />}
         </section>

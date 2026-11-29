@@ -137,8 +137,8 @@ export default function PatientProgress() {
         title="Patient progress"
         description="How far each patient has moved through the outreach journey, from care gap found to back in care."
         actions={
-          <Btn variant="ghost" onClick={() => care.goTo('outreach')}>
-            <MessageCircle size={15} /> Run outreach
+          <Btn variant="ghost" onClick={() => care.goTo('directory')}>
+            <MessageCircle size={15} /> Contact patients
           </Btn>
         }
       />
