@@ -19,7 +19,7 @@ export default function WeekCalendar({ doctor }) {
   const [book, setBook] = useState(null); // { date, start, x, y }
   const today = todayISO();
 
-  const days = Array.from({ length: 6 }, (_, i) => addDays(weekStart, i));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)); // Monday to Sunday
   const patientsById = useMemo(() => Object.fromEntries(state.patients.map((p) => [p.id, p])), [state.patients]);
   const appts = state.appts.filter((a) => patientsById[a.patientId]?.doctor === doctor);
   const apptDays = new Set(appts.filter((a) => a.status !== 'Cancelled').map((a) => a.date));
@@ -337,8 +337,7 @@ function layoutDay(list) {
   });
 }
 
-// The calendar shows Monday to Saturday; on a Sunday, "this week" means the coming week
+// The calendar shows the whole week, Monday to Sunday, so "this week" is the week containing today
 function workWeekAnchor() {
-  const t = todayISO();
-  return new Date(`${t}T00:00`).getDay() === 0 ? addDays(t, 1) : t;
+  return todayISO();
 }

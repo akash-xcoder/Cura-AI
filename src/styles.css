@@ -1733,8 +1733,8 @@ textarea:focus {
 }
 .week-grid {
   display: grid;
-  grid-template-columns: 58px repeat(6, minmax(120px, 1fr));
-  min-width: 780px;
+  grid-template-columns: 58px repeat(7, minmax(110px, 1fr));
+  min-width: 840px;
   padding-bottom: 16px;
 }
 .wg-dayhead {
