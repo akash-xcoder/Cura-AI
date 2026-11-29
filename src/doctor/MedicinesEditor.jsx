@@ -3,7 +3,7 @@ import { Pill, Plus, Trash2, Smartphone, Camera, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
 import { fullName, patientLine } from '../lib/utils';
-import { patientMeds, COMMON_MEDICINES, DOSE_TIMES } from '../lib/medicines';
+import { patientMeds, COMMON_MEDICINES, DOSE_TIMES, stockPhoto } from '../lib/medicines';
 import { uploadMedicinePhoto, deleteMedicinePhoto } from '../lib/medicinePhotos';
 import './medicines.css';
 
@@ -121,6 +121,10 @@ export default function MedicinesEditor({ id, onClose }) {
                   <X size={12} />
                 </button>
               </span>
+            ) : stockPhoto(m.name) ? (
+              <span className="med-photo med-photo-stock" title="Sample photo. Add your own photo of the patient's strip or box.">
+                <img src={stockPhoto(m.name)} alt={`${m.name} (sample photo)`} />
+              </span>
             ) : (
               <span className="med-ico">
                 <Pill size={16} />
@@ -128,7 +132,10 @@ export default function MedicinesEditor({ id, onClose }) {
             )}
             <span className="med-text">
               <b>{m.name}</b>
-              <small>{m.dose || 'No dose given'}</small>
+              <small>
+                {m.dose || 'No dose given'}
+                {!m.photo && stockPhoto(m.name) ? ' · Sample photo' : ''}
+              </small>
             </span>
             <button type="button" className="med-photo-btn" onClick={() => pickPhoto(i)} disabled={uploading != null} title={m.photo ? 'Replace photo' : 'Add a photo of the strip or box'}>
               <Camera size={15} /> {uploading === i ? 'Uploading…' : m.photo ? 'Replace' : 'Add photo'}

@@ -9,7 +9,7 @@ import { Modal, Select } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAuth } from '../auth/AuthProvider';
 import { DOCTORS } from '../data/seed';
-import { patientMeds } from '../lib/medicines';
+import { patientMeds, medPhoto } from '../lib/medicines';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import TimePicker from './TimePicker';
@@ -197,9 +197,9 @@ export default function PatientView({ userMenu }) {
                   <div key={`${m.name}-${i}`} className="pd-med-wrap">
                   <button className={`pd-med ${on ? 'on' : ''}`} onClick={() => toggleMed(m.name)} aria-pressed={on}>
                     <span className="pd-med-top">
-                      {m.photo ? (
+                      {medPhoto(m) ? (
                         <span className="pd-med-photo">
-                          <img src={m.photo} alt="" loading="lazy" />
+                          <img src={medPhoto(m)} alt="" loading="lazy" />
                         </span>
                       ) : (
                         <span className={`pd-med-ico pd-tint-${i % 6}`}>
@@ -211,8 +211,8 @@ export default function PatientView({ userMenu }) {
                     <b>{m.name}</b>
                     <small>{m.dose}</small>
                   </button>
-                  {m.photo && (
-                    <button type="button" className="pd-med-zoom" onClick={() => setPhoto(m)} aria-label={`See the photo of ${m.name}`} title="See photo">
+                  {medPhoto(m) && (
+                    <button type="button" className="pd-med-zoom" onClick={() => setPhoto({ ...m, photo: medPhoto(m) })} aria-label={`See the photo of ${m.name}`} title="See photo">
                       <Maximize2 size={13} />
                     </button>
                   )}

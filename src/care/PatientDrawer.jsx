@@ -5,7 +5,7 @@ import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
 import CallRecording from '../components/CallRecording';
-import PatientLoginFields from './PatientLoginFields';
+import PatientLoginFields, { LoginShareCard } from './PatientLoginFields';
 import { createPatientLogin, EMAIL_RE } from '../lib/patientAccount';
 import { riskScore } from '../lib/risk';
 import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO, patientLine, addressLine } from '../lib/utils';
@@ -405,7 +405,9 @@ function PatientLogin({ p }) {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState(null); // details to hand over, right after creating
 
+  if (shared) return <LoginShareCard {...shared} onDone={() => setShared(null)} />;
   if (p.userId) {
     return (
       <p className="pl-linked">
@@ -431,7 +433,8 @@ function PatientLogin({ p }) {
       const addr = email.trim().toLowerCase();
       const r = await createPatientLogin(p.id, addr, password);
       dispatch({ type: 'LINK_PATIENT_ACCOUNT', id: p.id, userId: r.userId, email: addr });
-      notify(`Login created: ${p.firstName} can sign in with ${addr}`);
+      notify(`Login created for ${p.firstName}`);
+      setShared({ name: p.firstName, email: addr, password, phone: p.phone });
       setOpen(false);
     } catch (err) {
       setErrors({ email: err.message });

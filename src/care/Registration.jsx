@@ -4,7 +4,7 @@ import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
 import { addDays, todayISO, uid, daysBetween } from '../lib/utils';
 import { useCare } from './CareTeam';
-import PatientLoginFields from './PatientLoginFields';
+import PatientLoginFields, { LoginShareCard } from './PatientLoginFields';
 import { createPatientLogin, EMAIL_RE } from '../lib/patientAccount';
 
 const EMPTY = {
@@ -42,6 +42,8 @@ export default function Registration({ onDone }) {
   // Optional: a sign-in so the patient can log in to their own dashboard
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  // After registering with a login: the details to hand to the patient
+  const [shared, setShared] = useState(null); // { name, email, password, phone, status, error }
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   const ageFromDob = (dob) => (dob ? Math.floor(daysBetween(dob, todayISO()) / 365.25) : '');
@@ -102,23 +104,51 @@ export default function Registration({ onDone }) {
     };
     dispatch({ type: 'ADD_PATIENT', patient: p });
     notify(`${p.firstName} ${p.lastName} added to the care-gap queue`);
-    if (loginEmail.trim()) {
-      const email = loginEmail.trim().toLowerCase();
-      createPatientLogin(p.id, email, loginPassword)
-        .then((r) => {
-          dispatch({ type: 'LINK_PATIENT_ACCOUNT', id: p.id, userId: r.userId, email });
-          notify(`Login created: ${p.firstName} can sign in with ${email}`);
-        })
-        .catch((err) => notify(`${p.firstName} was registered, but the login wasn't created: ${err.message}`, 'red'));
-    }
     setLoginEmail('');
     setLoginPassword('');
     setF(EMPTY);
     care.setDirFilter('All');
-    onDone();
+    if (!loginEmail.trim()) {
+      onDone();
+      return;
+    }
+    // Stay here to show the login details to share with the patient
+    const email = loginEmail.trim().toLowerCase();
+    const base = { name: p.firstName, email, password: loginPassword, phone: p.phone };
+    setShared({ ...base, status: 'creating' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    createPatientLogin(p.id, email, loginPassword)
+      .then((r) => {
+        dispatch({ type: 'LINK_PATIENT_ACCOUNT', id: p.id, userId: r.userId, email });
+        setShared({ ...base, status: 'done' });
+      })
+      .catch((err) => setShared({ ...base, status: 'error', error: err.message }));
   };
 
   const err = (k) => errors[k] && <small className="field-err">{errors[k]}</small>;
+
+  if (shared) {
+    return (
+      <div className="page page-narrow">
+        <header className="page-head">
+          <div>
+            <h1>Patient registered</h1>
+            <p className="muted">{shared.name} is in the care-gap queue.</p>
+          </div>
+        </header>
+        {shared.status === 'creating' && <p className="pl-note">Creating {shared.name}'s login…</p>}
+        {shared.status === 'done' && <LoginShareCard {...shared} onDone={() => { setShared(null); onDone(); }} />}
+        {shared.status === 'error' && (
+          <div className="banner banner-red">
+            The login wasn't created: {shared.error} You can try again from {shared.name}'s patient window.
+            <div className="banner-actions">
+              <Btn variant="ghost" size="sm" onClick={() => { setShared(null); onDone(); }}>Go to patients</Btn>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="page">

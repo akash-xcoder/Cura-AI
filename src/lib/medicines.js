@@ -28,3 +28,30 @@ export function patientMeds(p) {
 export const COMMON_MEDICINES = [...new Set(Object.values(BY_CONDITION).flat().map(([name]) => name).concat(['Paracetamol', 'Ramipril', 'Losartan', 'Rosuvastatin', 'Omeprazole', 'Montelukast', 'Cetirizine', 'Vitamin B12']))].sort();
 
 export const DOSE_TIMES = ['Morning', 'After breakfast', 'Before breakfast', 'After lunch', 'After dinner', 'At night', 'Twice a day', 'Three times a day', 'Empty stomach', 'When needed', 'Weekly'];
+
+// Real stock photos (Wikimedia Commons, credits in public/medicines/CREDITS.md) used when the doctor
+// hasn't uploaded a photo of the patient's own strip or box
+const STOCK_PHOTOS = {
+  "Amlodipine": "/medicines/amlodipine.webp",
+  "Aspirin": "/medicines/aspirin.webp",
+  "Bisoprolol": "/medicines/bisoprolol.webp",
+  "Calcium": "/medicines/calcium.webp",
+  "Calcium carbonate": "/medicines/calcium-carbonate.webp",
+  "DHA": "/medicines/dha.webp",
+  "Folic acid": "/medicines/folic-acid.webp",
+  "Glimepiride": "/medicines/glimepiride.webp",
+  "Hydrochlorothiazide": "/medicines/hydrochlorothiazide.webp",
+  "Inositol": "/medicines/inositol.webp",
+  "Insulin glargine": "/medicines/insulin-glargine.webp",
+  "Iron": "/medicines/iron.webp",
+  "Levothyroxine": "/medicines/levothyroxine.webp",
+  "Metformin": "/medicines/metformin.webp",
+  "Salbutamol inhaler": "/medicines/salbutamol-inhaler.webp",
+  "Spironolactone": "/medicines/spironolactone.webp",
+  "Tiotropium inhaler": "/medicines/tiotropium-inhaler.webp",
+  "Vitamin D3": "/medicines/vitamin-d3.webp",
+};
+const stockKey = Object.fromEntries(Object.keys(STOCK_PHOTOS).map((k) => [k.toLowerCase(), STOCK_PHOTOS[k]]));
+export const stockPhoto = (name) => stockKey[String(name || '').trim().toLowerCase()] || null;
+// The photo to show for a medicine: the doctor's upload, else a stock photo, else none
+export const medPhoto = (m) => m?.photo || stockPhoto(m?.name);

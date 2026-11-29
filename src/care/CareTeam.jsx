@@ -1,11 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, History, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, FlaskConical, Gauge } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, FlaskConical, Gauge } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
 import Registration from './Registration';
 import Tasks from './Tasks';
-import Activity from './Activity';
 import Settings from './Settings';
 import Reception from './pages/Reception';
 import Appointments from './pages/Appointments';
@@ -27,19 +26,18 @@ export const useCare = () => useContext(CareCtx);
 
 export const CARE_TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Care team' },
-  { id: 'reception', label: 'Reception', icon: ConciergeBell, page: Reception },
   { id: 'directory', label: 'Patients & care gaps', icon: Users },
   { id: 'calendar', label: 'Follow-up calendar', icon: CalendarDays, page: FollowUpCalendar },
   { id: 'appointments', label: 'Appointments', icon: CalendarCheck, page: Appointments },
   { id: 'noshow', label: 'No-show follow-ups', icon: UserX, page: NoShowFollowups },
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
+  { id: 'reception', label: 'Reception', icon: ConciergeBell, page: Reception },
   { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
   { id: 'labs', label: 'Lab tracker', icon: FlaskConical, page: LabTracker },
   { id: 'progress', label: 'Patient progress', icon: Route, page: PatientProgress },
   { id: 'analytics', label: 'Call analytics', icon: LineChart, group: 'Insights' },
   { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },
   { id: 'kpi', label: 'Doctor KPIs', icon: Gauge, page: DoctorKpis },
-  { id: 'activity', label: 'Activity log', icon: History },
   { id: 'register', label: 'Register patient', icon: UserPlus, group: 'Manage' },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ];
@@ -108,7 +106,6 @@ export default function CareTeam({ tab, setTab, openPatient, onPatientOpened }) 
           {tab === 'analytics' && <Analytics />}
           {tab === 'directory' && <Directory />}
           {tab === 'tasks' && <Tasks />}
-          {tab === 'activity' && <Activity />}
           {tab === 'register' && <Registration onDone={() => setTab('directory')} />}
           {tab === 'settings' && <Settings />}
           {ExtraPage && <ExtraPage />}
