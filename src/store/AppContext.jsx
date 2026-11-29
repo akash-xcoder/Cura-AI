@@ -261,6 +261,32 @@ function base(state, action) {
         return addTimeline({ ...p, ...action.patch }, changes.join(', '), 'review');
       });
 
+    // Emergency video consult: patient asks, staff send a Meet/Zoom link, then close it
+    case 'URGENT_REQUEST': {
+      const p = state.patients.find((x) => x.id === action.id);
+      if (!p || ['requested', 'link-sent'].includes(p.urgentCall?.status)) return state;
+      const at = new Date().toISOString();
+      let s = updatePatient(state, p.id, (x) => addTimeline({ ...x, urgentCall: { status: 'requested', at, link: null } }, 'Pressed Emergency: asked to talk to a doctor now', 'redflag'));
+      const alert = { id: uid('al'), kind: 'redflag', patientId: p.id, text: `EMERGENCY: ${fullName(p)} asked to talk to a doctor now. Send a video call link.`, time: nowStamp(), ack: false };
+      const task = newTask({ text: `Emergency: video call with ${fullName(p)} (send a Meet or Zoom link)`, due: todayISO(), patientId: p.id, source: 'Patient request', urgent: true });
+      s = { ...s, alerts: [alert, ...s.alerts], tasks: [task, ...s.tasks] };
+      return s;
+    }
+    case 'URGENT_LINK':
+      return updatePatient(state, action.id, (p) =>
+        p.urgentCall
+          ? addTimeline({ ...p, urgentCall: { ...p.urgentCall, status: 'link-sent', link: action.link, by: action.by, sentAt: new Date().toISOString() } }, `Video call link sent by ${action.by}`, 'call')
+          : p,
+      );
+    case 'URGENT_CLOSE': {
+      let s = updatePatient(state, action.id, (p) =>
+        p.urgentCall ? addTimeline({ ...p, urgentCall: { ...p.urgentCall, status: 'closed', closedAt: new Date().toISOString(), closedBy: action.by } }, `Emergency request handled by ${action.by}`, 'review') : p,
+      );
+      // its alert is dealt with
+      s = { ...s, alerts: s.alerts.map((a) => (a.patientId === action.id && a.text.startsWith('EMERGENCY:') ? { ...a, ack: true } : a)) };
+      return s;
+    }
+
     // The visit booked from an AI call has had its reminder call queued
     case 'BOOKED_REMINDER_QUEUED':
       return updatePatient(state, action.id, (p) => (p.call?.booked ? { ...p, call: { ...p.call, booked: { ...p.call.booked, reminder: true } } } : p));
@@ -452,6 +478,12 @@ function describe(action, prev, next) {
     }
     case 'EDIT_PATIENT':
       return ['Care team', `Updated details for ${name(id)}`, id];
+    case 'URGENT_REQUEST':
+      return ['Patient', `${name(id)} pressed Emergency and asked to talk to a doctor now`, id];
+    case 'URGENT_LINK':
+      return [String(action.by || '').startsWith('Dr.') ? 'Doctor' : 'Care team', `${action.by} sent ${name(id)} a video call link`, id];
+    case 'URGENT_CLOSE':
+      return [String(action.by || '').startsWith('Dr.') ? 'Doctor' : 'Care team', `${action.by} marked ${name(id)}'s emergency request handled`, id];
     case 'SCHEDULE_CALL':
       return ['Doctor', `${action.call.by} scheduled an AI call to ${name(id)} at ${action.call.callTime}`, id];
     case 'CANCEL_SCHEDULED_CALL':

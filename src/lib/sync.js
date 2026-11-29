@@ -143,10 +143,20 @@ export async function pushDiff(state, known) {
 
   let writes = 0;
   for (const key of UPSERT_ORDER) {
-    for (const part of chunks(upserts[key])) {
-      await check(supabase.from(COLLECTIONS[key].table).upsert(part.map(([, row]) => row)));
-      for (const [item, , s] of part) known[key].set(item.id, s);
-      writes += part.length;
+    // New rows are a plain INSERT and existing rows an upsert. An upsert also needs UPDATE rights,
+    // which patients don't have on tasks / alerts / activity, so their call-back and emergency
+    // requests were being refused by row-level security.
+    const fresh = upserts[key].filter(([item]) => !known[key].has(item.id));
+    const changed = upserts[key].filter(([item]) => known[key].has(item.id));
+    for (const [rows, write] of [
+      [fresh, (r) => supabase.from(COLLECTIONS[key].table).insert(r)],
+      [changed, (r) => supabase.from(COLLECTIONS[key].table).upsert(r)],
+    ]) {
+      for (const part of chunks(rows)) {
+        await check(write(part.map(([, row]) => row)));
+        for (const [item, , s] of part) known[key].set(item.id, s);
+        writes += part.length;
+      }
     }
   }
   for (const key of DELETE_ORDER) {

@@ -12,6 +12,7 @@ import { patientMeds } from '../lib/medicines';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import TimePicker from './TimePicker';
+import { PatientEmergency } from '../components/UrgentCall';
 import './patient.css';
 
 export default function PatientView({ userMenu }) {
@@ -100,6 +101,8 @@ export default function PatientView({ userMenu }) {
           {userMenu}
           </div>
         </header>
+
+        <PatientEmergency p={p} />
 
         {urgent && (
           <div className="pd-urgent" role="alert">

@@ -11,6 +11,7 @@ import { todayISO, addDays } from './lib/utils';
 import { useAuth, displayNameOf } from './auth/AuthProvider';
 import AuthPage, { AuthSpinner } from './auth/AuthPage';
 import HomePage from './home/HomePage';
+import { StaffEmergencyBanner } from './components/UrgentCall';
 
 const ROLES = [
   { id: 'care', label: 'Care Team', icon: Users },
@@ -303,6 +304,7 @@ function Dashboards() {
       )}
 
       <main className="main">
+        {role !== 'patient' && <StaffEmergencyBanner byName={userName} onOpenPatient={(patientId) => go({ role, patientId })} />}
         {role === 'care' && <CareTeam tab={careTab} setTab={setCareTab} openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
         {role === 'doctor' && <DoctorDashboard openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
         {role === 'patient' && <PatientView userMenu={<UserDock name={userName} clinic={state.settings.clinicName} role={role} setRole={setRole} roles={allowedRoles} onSignOut={authEnabled ? handleSignOut : null} sync={sync} />} />}
