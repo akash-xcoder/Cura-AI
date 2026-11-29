@@ -2853,3 +2853,16 @@ button[role='combobox'] > span:first-child {
 @media (prefers-reduced-motion: reduce) {
   .uc-waiting .uc-ico, .uc-row.requested .uc-ico { animation: none; }
 }
+
+/* Patient login (Register page + patient drawer) */
+.pl-fields { display: grid; gap: 12px; }
+.pl-pw { position: relative; }
+.pl-pw input { width: 100%; padding-right: 40px; box-sizing: border-box; }
+.pl-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ink-3, #687385); cursor: pointer; }
+.pl-note { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--ink-3, #687385); font-size: 0.82rem; line-height: 1.45; }
+.pl-note svg { flex: none; margin-top: 2px; }
+.pl-box { margin: 0 0 14px; padding: 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface-2); display: grid; gap: 10px; }
+.pl-title { font-size: 0.9rem; }
+.pl-open { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.pl-linked { display: flex; align-items: center; gap: 6px; margin: 0 0 14px; color: var(--ink-2); font-size: 0.86rem; }
+.pl-linked svg { color: #16a34a; flex: none; }

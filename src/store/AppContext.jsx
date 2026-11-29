@@ -301,6 +301,10 @@ function base(state, action) {
     case 'CANCEL_SCHEDULED_CALL':
       return updatePatient(state, action.id, (p) => addTimeline({ ...p, scheduledCall: { ...p.scheduledCall, status: 'stopped' } }, 'Scheduled AI call cancelled', 'call'));
 
+    // The care team created a sign-in for this patient (server: api/patient-account.js)
+    case 'LINK_PATIENT_ACCOUNT':
+      return updatePatient(state, action.id, (p) => addTimeline({ ...p, userId: action.userId, email: action.email }, `Patient login created (${action.email})`, 'review'));
+
     // Care team edits a patient's details from the drawer
     case 'EDIT_PATIENT':
       return updatePatient(state, action.id, (p) => {
@@ -478,6 +482,8 @@ function describe(action, prev, next) {
     }
     case 'EDIT_PATIENT':
       return ['Care team', `Updated details for ${name(id)}`, id];
+    case 'LINK_PATIENT_ACCOUNT':
+      return ['Care team', `Created a patient login for ${name(id)}`, id];
     case 'URGENT_REQUEST':
       return ['Patient', `${name(id)} pressed Emergency and asked to talk to a doctor now`, id];
     case 'URGENT_LINK':

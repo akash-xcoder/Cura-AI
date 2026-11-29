@@ -4,6 +4,8 @@ import { useApp } from '../store/AppContext';
 import { DOCTORS } from '../data/seed';
 import { addDays, todayISO, uid, daysBetween } from '../lib/utils';
 import { useCare } from './CareTeam';
+import PatientLoginFields from './PatientLoginFields';
+import { createPatientLogin, EMAIL_RE } from '../lib/patientAccount';
 
 const EMPTY = {
   firstName: '',
@@ -37,6 +39,9 @@ export default function Registration({ onDone }) {
   const care = useCare();
   const [f, setF] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  // Optional: a sign-in so the patient can log in to their own dashboard
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   const ageFromDob = (dob) => (dob ? Math.floor(daysBetween(dob, todayISO()) / 365.25) : '');
@@ -51,6 +56,10 @@ export default function Registration({ onDone }) {
     if (!f.dueDate) e.dueDate = 'Pick a due date';
     if (f.gapType === 'Pending Lab' && !f.pendingLab.trim()) e.pendingLab = 'Name the pending test';
     if (f.pin && !/^\d{6}$/.test(f.pin)) e.pin = 'Pin code is 6 digits';
+    if (loginEmail.trim() || loginPassword) {
+      if (!EMAIL_RE.test(loginEmail.trim())) e.loginEmail = "Enter the patient's email";
+      if (loginPassword.length < 8) e.loginPassword = 'At least 8 characters';
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -93,6 +102,17 @@ export default function Registration({ onDone }) {
     };
     dispatch({ type: 'ADD_PATIENT', patient: p });
     notify(`${p.firstName} ${p.lastName} added to the care-gap queue`);
+    if (loginEmail.trim()) {
+      const email = loginEmail.trim().toLowerCase();
+      createPatientLogin(p.id, email, loginPassword)
+        .then((r) => {
+          dispatch({ type: 'LINK_PATIENT_ACCOUNT', id: p.id, userId: r.userId, email });
+          notify(`Login created: ${p.firstName} can sign in with ${email}`);
+        })
+        .catch((err) => notify(`${p.firstName} was registered, but the login wasn't created: ${err.message}`, 'red'));
+    }
+    setLoginEmail('');
+    setLoginPassword('');
     setF(EMPTY);
     care.setDirFilter('All');
     onDone();
@@ -209,8 +229,19 @@ export default function Registration({ onDone }) {
           </div>
         </fieldset>
 
+        <fieldset>
+          <legend>Patient login (optional)</legend>
+          <PatientLoginFields
+            email={loginEmail}
+            password={loginPassword}
+            onEmail={setLoginEmail}
+            onPassword={setLoginPassword}
+            errors={{ email: errors.loginEmail, password: errors.loginPassword }}
+          />
+        </fieldset>
+
         <div className="form-actions">
-          <Btn type="button" variant="ghost" onClick={() => { setF(EMPTY); setErrors({}); }}>
+          <Btn type="button" variant="ghost" onClick={() => { setF(EMPTY); setErrors({}); setLoginEmail(''); setLoginPassword(''); }}>
             Clear form
           </Btn>
           <Btn type="submit" variant="primary">

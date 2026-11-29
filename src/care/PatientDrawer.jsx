@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Gauge, Pencil } from 'lucide-react';
+import { Phone, MapPin, Droplet, MessageCircle, PhoneCall, FlaskConical, Gauge, Pencil, Check, Plus } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, Btn, Select } from '../components/ui';
 import { DOCTORS } from '../data/seed';
 import CallRecording from '../components/CallRecording';
+import PatientLoginFields from './PatientLoginFields';
+import { createPatientLogin, EMAIL_RE } from '../lib/patientAccount';
 import { riskScore } from '../lib/risk';
 import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO, patientLine, addressLine } from '../lib/utils';
 
@@ -71,6 +73,8 @@ export default function PatientDrawer({ id, onClose }) {
       </div>
 
       {editing && <EditDetails p={p} onDone={() => setEditing(false)} />}
+
+      <PatientLogin p={p} />
 
       <section className="risk-panel" aria-label="AI risk score">
         <div className="risk-top">
@@ -390,5 +394,59 @@ function EditDetails({ p, onDone }) {
         <Btn type="submit" variant="primary">Save details</Btn>
       </div>
     </form>
+  );
+}
+
+// The patient's own sign-in: shows the linked email, or lets the care team create one
+function PatientLogin({ p }) {
+  const { dispatch, notify } = useApp();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(p.email || '');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+
+  if (p.userId) {
+    return (
+      <p className="pl-linked">
+        <Check size={15} /> Patient login: <b>{p.email || 'linked'}</b>. They can sign in and see their own dashboard.
+      </p>
+    );
+  }
+  if (!open) {
+    return (
+      <button type="button" className="pl-open" onClick={() => setOpen(true)}>
+        <Plus size={15} /> Create a login for {p.firstName}
+      </button>
+    );
+  }
+  const create = async () => {
+    const e = {};
+    if (!EMAIL_RE.test(email.trim())) e.email = "Enter the patient's email";
+    if (password.length < 8) e.password = 'At least 8 characters';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setBusy(true);
+    try {
+      const addr = email.trim().toLowerCase();
+      const r = await createPatientLogin(p.id, addr, password);
+      dispatch({ type: 'LINK_PATIENT_ACCOUNT', id: p.id, userId: r.userId, email: addr });
+      notify(`Login created: ${p.firstName} can sign in with ${addr}`);
+      setOpen(false);
+    } catch (err) {
+      setErrors({ email: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="pl-box">
+      <b className="pl-title">Patient login</b>
+      <PatientLoginFields email={email} password={password} onEmail={setEmail} onPassword={setPassword} errors={errors} />
+      <div className="form-actions">
+        <Btn type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Btn>
+        <Btn type="button" variant="primary" disabled={busy} onClick={create}>{busy ? 'Creating…' : 'Create login'}</Btn>
+      </div>
+    </div>
   );
 }
