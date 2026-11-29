@@ -102,7 +102,7 @@ function clearestFinding(dimensions) {
 // would run as a formula are neutralised with a leading single quote
 function csvCell(v) {
   let s = String(v ?? '');
-  if (/^[=@]/.test(s)) s = `'${s}`;
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // Excel would treat these as formulas
   return `"${s.replace(/"/g, '""')}"`;
 }
 

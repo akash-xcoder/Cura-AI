@@ -5,9 +5,11 @@ import { Modal, Avatar, Btn, Select } from '../components/ui';
 import { whatsappMessage, reminderSignature, LANGUAGES } from '../lib/callScript';
 import { fullName, addDays, todayISO, fmtHour, fmtDate, TIME_SLOTS } from '../lib/utils';
 import { isLiveWhatsApp, sendWhatsAppText } from '../lib/whatsapp';
+import { useVisitCalls } from '../lib/visitCalls';
 
 export default function WhatsAppModal({ id, onClose }) {
   const { state, dispatch, notify } = useApp();
+  const { callForVisit } = useVisitCalls();
   const p = state.patients.find((x) => x.id === id);
   const [sent, setSent] = useState(false);
   const [mode, setMode] = useState(null); // 'reschedule'
@@ -25,6 +27,7 @@ export default function WhatsAppModal({ id, onClose }) {
   const reply = (r) => {
     if (r === 'reschedule') {
       dispatch({ type: 'WA_REPLY', id, reply: r, date, start: slot, label: `${fmtDate(date)}, ${fmtHour(slot)}` });
+      callForVisit(id, date, slot, 'Rescheduled'); // the AI call moves with the visit
       setDone(`${p.firstName} asked to reschedule to ${fmtDate(date)}, ${fmtHour(slot)}. The doctor’s calendar is updated.`);
       notify(`${p.firstName} rescheduled via WhatsApp`, 'blue');
     } else if (r === 'confirm') {
@@ -154,7 +157,7 @@ export default function WhatsAppModal({ id, onClose }) {
                 <Btn variant="ghost" onClick={() => setMode(null)}>
                   Back
                 </Btn>
-                <Btn variant="primary" onClick={() => reply('reschedule')}>
+                <Btn variant="primary" disabled={!date || date < todayISO()} onClick={() => reply('reschedule')}>
                   Send reschedule request
                 </Btn>
               </div>

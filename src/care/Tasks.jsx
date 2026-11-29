@@ -7,6 +7,7 @@ import { fullName, todayISO, daysBetween, fmtDate } from '../lib/utils';
 
 const SOURCE = {
   'AI call': { tone: 'purple', icon: Bot },
+  'AI reminder call': { tone: 'purple', icon: Bot },
   'Patient request': { tone: 'blue', icon: Smartphone },
   Manual: { tone: 'slate', icon: PenLine },
 };

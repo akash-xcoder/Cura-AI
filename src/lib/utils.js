@@ -84,3 +84,15 @@ export const DROP_OFF_REASONS = [
 ];
 
 export const GAP_TYPES = ['Missed Appointment', 'Pending Lab', 'Overdue Follow-up'];
+
+// "62 yrs, Male, Hypertension", leaving out whatever isn't filled in (patients who signed up
+// themselves start with no age or gender)
+const given = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '—';
+export function patientLine(p, { gender = true } = {}) {
+  return [given(p.age) ? `${p.age} yrs` : null, gender && given(p.gender) ? p.gender : null, given(p.condition) ? p.condition : null].filter(Boolean).join(', ');
+}
+// "Baner, Pune 411045", or "Not given"
+export function addressLine(p) {
+  const place = [p.area, p.city].filter(given).join(', ');
+  return [place, given(p.pin) ? p.pin : null].filter(Boolean).join(' ') || 'Not given';
+}

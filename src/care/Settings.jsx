@@ -67,8 +67,10 @@ export default function Settings() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `cura-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     notify('Backup downloaded', 'blue');
   };
 
@@ -79,7 +81,7 @@ export default function Settings() {
     try {
       const data = JSON.parse(await file.text());
       if (!data || !Array.isArray(data.patients) || !Array.isArray(data.appts)) throw new Error('not a backup');
-      if (!window.confirm(`Replace the current data with this backup (${data.patients.length} patients)?`)) return;
+      if (!window.confirm(`Replace ALL clinic data in the shared database with this backup (${data.patients.length} patients)? Every user sees the change, and patients and visits not in the file are deleted. This can't be undone.`)) return;
       dispatch({ type: 'IMPORT_STATE', data });
       setF({ ...DEFAULT_SETTINGS, ...(data.settings || {}) });
       notify('Backup restored', 'blue');
@@ -89,7 +91,7 @@ export default function Settings() {
   };
 
   const reset = () => {
-    if (!window.confirm('Reset the demo to its starting data?')) return;
+    if (!window.confirm("Reset ALL clinic data in the shared database to the demo starting data? Every user sees the change, every patient who signed up and every booking is deleted, and it can't be undone.")) return;
     dispatch({ type: 'RESET' });
     setF({ ...DEFAULT_SETTINGS });
     notify('Demo data reset', 'blue');
@@ -175,7 +177,8 @@ export default function Settings() {
           <Switch.Root id="set-live" checked={!!live.enabled} onCheckedChange={(on) => setLive({ enabled: on })} />
         </Row>
         <Row label="Showcase patient" hint="For manual calls from the Reminder calls page">
-          <Select value={live.patientId || ''} onChange={(e) => setLive({ patientId: e.target.value })} aria-label="Showcase patient">
+          <Select value={state.patients.some((p) => p.id === live.patientId) ? live.patientId : ''} onChange={(e) => setLive({ patientId: e.target.value })} aria-label="Showcase patient">
+            <option value="">No patient chosen</option>
             {state.patients.map((p) => (
               <option key={p.id} value={p.id}>
                 {fullName(p)}
@@ -242,7 +245,7 @@ export default function Settings() {
         <p className="set-note">To move a patient to another doctor, open the patient and change "Assigned doctor".</p>
       </SectionCard>
 
-      <SectionCard title="Data and backup" description="Everything is saved in this browser only" icon={<SectionIcon icon={Database} />} flush>
+      <SectionCard title="Data and backup" description="Clinic data is stored in the shared Supabase database, used by every account" icon={<SectionIcon icon={Database} />} flush>
         <dl className="set-stats">
           {[
             ['Patients', state.patients.length],
@@ -262,13 +265,13 @@ export default function Settings() {
             <Download size={15} /> Export backup
           </Btn>
         </Row>
-        <Row label="Restore from a backup" hint="Replaces what is saved in this browser with the file">
+        <Row label="Restore from a backup" hint="Replaces all clinic data in the shared database with the file">
           <Btn type="button" variant="ghost" onClick={() => fileRef.current?.click()}>
             <Upload size={15} /> Choose file
           </Btn>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
         </Row>
-        <Row label="Reset demo data" hint="Back to the 15 starting patients. Settings go back to their defaults too.">
+        <Row label="Reset demo data" hint="Replaces all clinic data for every user with the 15 demo patients. Can't be undone.">
           <Btn type="button" variant="outline-red" onClick={reset}>
             <RotateCcw size={15} /> Reset
           </Btn>

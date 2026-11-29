@@ -128,7 +128,7 @@ export default function Outreach() {
                   <Avatar p={p} size={34} />
                   <span>
                     <b>{fullName(p)}</b>
-                    <small className="muted">{daysOverdue(p)} days overdue</small>
+                    <small className="muted">{daysOverdue(p) > 0 ? `${daysOverdue(p)} days overdue` : 'Marked overdue'}</small>
                   </span>
                 </button>
                 <RiskBadge risk={p.risk} />

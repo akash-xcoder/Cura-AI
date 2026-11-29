@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, CalendarClock, Siren, Pill } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, RiskBadge, GapTag, CallPill, Btn, Select } from '../components/ui';
-import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate } from '../lib/utils';
+import { fullName, fmtLongDate, fmtHour, addDays, todayISO, TIME_SLOTS, fmtDate, patientLine } from '../lib/utils';
 import ScheduleCall from './ScheduleCall';
 import CallRecording from '../components/CallRecording';
 import { useVisitCalls } from '../lib/visitCalls';
@@ -23,7 +23,7 @@ export default function QuickBrief({ id, onClose, onMedicines }) {
         <div>
           <b>{fullName(p)}</b>
           <small className="muted block">
-            {p.age} yrs, {p.gender}, {p.condition}
+            {patientLine(p)}
           </small>
           <div className="pill-row">
             <RiskBadge risk={p.risk} />

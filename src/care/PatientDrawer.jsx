@@ -6,7 +6,7 @@ import { Drawer, Avatar, RiskBadge, GapTag, StatusPill, WhatsAppPill, CallPill, 
 import { DOCTORS } from '../data/seed';
 import CallRecording from '../components/CallRecording';
 import { riskScore } from '../lib/risk';
-import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO } from '../lib/utils';
+import { fullName, fmtDate, fmtLongDate, daysOverdue, todayISO, patientLine, addressLine } from '../lib/utils';
 
 const TABS = ['Timeline', 'WhatsApp', 'AI call', 'Notes'];
 
@@ -42,7 +42,7 @@ export default function PatientDrawer({ id, onClose }) {
         <div>
           <h2>{fullName(p)}</h2>
           <p className="muted">
-            {p.age} yrs, {p.gender}, {p.condition}
+            {patientLine(p)}
           </p>
           <div className="pill-row">
             <RiskBadge risk={p.risk} />
@@ -151,14 +151,14 @@ export default function PatientDrawer({ id, onClose }) {
           <dt>
             <Droplet size={13} /> Blood group
           </dt>
-          <dd>{p.bloodGroup}</dd>
+          <dd>{p.bloodGroup || "Not given"}</dd>
         </div>
         <div>
           <dt>
             <MapPin size={13} /> Address
           </dt>
           <dd>
-            {p.area}, {p.city} {p.pin}
+            {addressLine(p)}
           </dd>
         </div>
         <div>
@@ -254,7 +254,7 @@ export default function PatientDrawer({ id, onClose }) {
       {tab === 'AI call' && (
         <div>
           {!p.call ? (
-            <p className="muted">No AI call yet. Calls are placed automatically once a patient becomes overdue without replying on WhatsApp.</p>
+            <p className="muted">No AI call yet. Trigger one from here, or book a visit: the AI calls 2 minutes before it.</p>
           ) : (
             <>
               <div className="extract">

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pill, Plus, Trash2, Smartphone } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
-import { fullName } from '../lib/utils';
+import { fullName, patientLine } from '../lib/utils';
 import { patientMeds, COMMON_MEDICINES, DOSE_TIMES } from '../lib/medicines';
 import './medicines.css';
 
@@ -50,7 +50,7 @@ export default function MedicinesEditor({ id, onClose }) {
         <div>
           <b>{fullName(p)}</b>
           <small className="muted block">
-            {p.age} yrs, {p.condition}
+            {patientLine(p, { gender: false })}
           </small>
         </div>
       </div>

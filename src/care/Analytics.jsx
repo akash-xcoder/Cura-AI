@@ -34,7 +34,7 @@ export default function Analytics() {
     return {
       month,
       value: live ? m.returnedPct : HISTORY.returnedPct[i],
-      note: live ? `${m.returned} of ${m.called} called patients are back in care this month` : 'Share of called patients who came back within 15 days',
+      note: live ? `${m.returned} of ${m.called} called patients are back in care` : 'Share of called patients who came back within 15 days',
     };
   });
   const doctors = byDoctor(state, DOCTORS);
@@ -91,7 +91,7 @@ export default function Analytics() {
           kind="area"
         >
           <div className="pill-row">
-            {Object.keys(m.returnedOutcomes).length === 0 && <span className="muted small">No returns yet this month</span>}
+            {Object.keys(m.returnedOutcomes).length === 0 && <span className="muted small">No returns yet</span>}
             {Object.entries(m.returnedOutcomes).map(([o, c]) => (
               <OutcomePill key={o} outcome={o} count={c} />
             ))}

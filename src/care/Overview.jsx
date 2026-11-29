@@ -92,7 +92,7 @@ export default function Overview() {
           description="past the due date"
           onClick={() => care.goTo('directory', 'Pending Labs')}
         />
-        <StatCard label="AI voice calls triggered" value={m.callsTriggered} icon={PhoneCall} tone="success" delta={m.called} description="patients reached this month" />
+        <StatCard label="AI voice calls triggered" value={m.callsTriggered} icon={PhoneCall} tone="success" delta={m.called} description="patients reached so far" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -148,9 +148,11 @@ export default function Overview() {
                       </div>
                     </div>
                     <div className="insight-actions">
-                      <Btn variant={flag ? 'primary' : 'ghost'} size="sm" onClick={() => care.openDetail(a.patientId)}>
-                        Open
-                      </Btn>
+                      {state.patients.some((p) => p.id === a.patientId) && (
+                        <Btn variant={flag ? 'primary' : 'ghost'} size="sm" onClick={() => care.openDetail(a.patientId)}>
+                          Open
+                        </Btn>
+                      )}
                       <button className="icon-btn quiet" title="Dismiss" aria-label={`Dismiss: ${a.text}`} onClick={() => dispatch({ type: 'ACK_ALERT', id: a.id })}>
                         <Check size={15} />
                       </button>

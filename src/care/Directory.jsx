@@ -28,7 +28,7 @@ const SORTS = {
 // Spreadsheet-safe CSV: quotes escaped, and cells that would run as a formula are neutralised
 function csvCell(v) {
   let s = String(v ?? '');
-  if (/^[=@]/.test(s)) s = `'${s}`;
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // Excel would treat these as formulas
   return `"${s.replace(/"/g, '""')}"`;
 }
 
@@ -43,8 +43,10 @@ function downloadCsv(rows) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `cura-patients-${todayISO()}.csv`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export default function Directory() {

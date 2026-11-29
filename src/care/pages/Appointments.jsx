@@ -86,10 +86,12 @@ export default function Appointments() {
   const patients = useMemo(() => [...state.patients].sort((a, b) => fullName(a).localeCompare(fullName(b))), [state.patients]);
   const chosen = state.patients.find((p) => p.id === form.patientId);
   const start = Number(form.start);
-  const dateOk = Boolean(form.date) && form.date >= today;
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+  const pastTime = form.date === today && start <= nowH; // 9. can't book a time already gone today
+  const dateOk = Boolean(form.date) && form.date >= today && !pastTime;
   const canBook = Boolean(chosen) && dateOk;
-  // Another active appointment with the same doctor in the same slot
-  const clash = chosen && dateOk && all.some((a) => isActive(a) && a.date === form.date && a.start === start && a.patient.doctor === chosen.doctor);
+  // Another active appointment with the same doctor overlapping this 30 min visit
+  const clash = chosen && dateOk && all.some((a) => isActive(a) && a.date === form.date && start < a.start + (a.duration || 0.5) && a.start < start + 0.5 && a.patient.doctor === chosen.doctor);
 
   const book = (e) => {
     e.preventDefault();

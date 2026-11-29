@@ -65,7 +65,7 @@ export default function Registration({ onDone }) {
       firstName: f.firstName.trim(),
       lastName: f.lastName.trim(),
       gender: f.gender,
-      age: Number(f.age) || ageFromDob(f.dob),
+      age: f.age !== '' ? Number(f.age) : ageFromDob(f.dob),
       dob: f.dob,
       bloodGroup: f.bloodGroup,
       phone: f.phone.trim(),

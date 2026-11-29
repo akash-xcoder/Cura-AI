@@ -137,7 +137,7 @@ export default function NoShowFollowups() {
     target &&
     dateOk &&
     state.appts.some(
-      (a) => a.id !== existing?.id && isActive(a) && a.date === form.date && a.start === start && doctorOf[a.patientId] === target.p.doctor,
+      (a) => a.id !== existing?.id && isActive(a) && a.date === form.date && start < a.start + (a.duration || 0.5) && a.start < start + 0.5 && doctorOf[a.patientId] === target.p.doctor,
     );
 
   const openRebook = (r) => {

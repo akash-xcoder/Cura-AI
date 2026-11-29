@@ -5,27 +5,11 @@ import { useCare } from '../CareTeam';
 import { Avatar, Btn } from '../../components/ui';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge, EmptyState } from '../../components/kit';
 import { fullName, fmtDate, fmtHour, todayISO } from '../../lib/utils';
-import { reminderStatus, callAt, startsAt, needsReminder, isLiveTarget, REMINDER_LABEL, REMINDER_LEAD_HOURS, fmtTime } from '../../lib/reminders';
+import { startsAt, needsReminder, isLiveTarget, REMINDER_LABEL } from '../../lib/reminders';
 import { runReminderCall, isRunning } from '../../lib/reminderCalls';
 import './reminder-calls.css';
 
 const TONE = { scheduled: 'neutral', due: 'warning', calling: 'brand', done: 'success', 'no-answer': 'warning', failed: 'error' };
-
-// Places due reminder calls automatically while the care team dashboard is open
-export function useReminderRunner() {
-  const { state, dispatch } = useApp();
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      const due = state.appts.filter((a) => reminderStatus(a, now) === 'due' && !isRunning(a.id));
-      // one at a time; the next tick picks up the rest
-      if (due.length) runReminderCall(due[0], state, dispatch);
-    };
-    tick();
-    const t = setInterval(tick, 30000);
-    return () => clearInterval(t);
-  }, [state, dispatch]);
-}
 
 export default function ReminderCalls() {
   const { state, dispatch } = useApp();
@@ -42,14 +26,23 @@ export default function ReminderCalls() {
   const live = state.settings.liveCalls || {};
   const livePatient = byId[live.patientId];
 
+  // Nothing calls on its own from this page any more: each staff-booked visit gets a real AI call
+  // 2 minutes before it (patient.scheduledCall). A reminder call can still be placed by hand.
+  const manual = (a) => (a.reminder?.status && a.reminder.status !== 'scheduled' ? a.reminder.status : 'upcoming');
   const rows = state.appts
     .filter((a) => byId[a.patientId] && (needsReminder(a, now) || (a.reminder?.status && a.date >= today)))
-    .map((a) => ({ a, p: byId[a.patientId], status: reminderStatus(a, now) || a.reminder?.status, live: isLiveTarget(state.settings, a) }))
+    .map((a) => ({ a, p: byId[a.patientId], status: manual(a), live: isLiveTarget(state.settings, a) }))
     .sort((x, y) => startsAt(x.a) - startsAt(y.a));
+  // The real AI call queued for this visit, if any
+  const queuedCall = (a, p) => {
+    const sc = p.scheduledCall;
+    if (!sc || ['stopped', 'canceled', 'completed', 'no-answer', 'busy', 'failed', 'error'].includes(sc.status)) return null;
+    return Math.abs(new Date(sc.at).getTime() - startsAt(a).getTime()) < 60 * 1000 ? sc : null;
+  };
 
   const groups = [
-    { key: 'now', title: 'Due now or calling', rows: rows.filter((r) => r.status === 'due' || r.status === 'calling') },
-    { key: 'later', title: 'Scheduled', rows: rows.filter((r) => r.status === 'scheduled') },
+    { key: 'now', title: 'Calling now', rows: rows.filter((r) => r.status === 'calling') },
+    { key: 'later', title: 'Upcoming visits', rows: rows.filter((r) => r.status === 'upcoming') },
     { key: 'done', title: 'Called', rows: rows.filter((r) => ['done', 'no-answer', 'failed'].includes(r.status)) },
   ];
 
@@ -57,7 +50,7 @@ export default function ReminderCalls() {
     <div className="page">
       <PageHeader
         title="AI reminder calls"
-        description={`Every booked appointment gets an AI reminder call ${REMINDER_LEAD_HOURS} hours before it, whether the patient, the doctor or the care team booked it.`}
+        description="When the doctor or care team books a visit, a real AI call goes out 2 minutes before it. You can also place a reminder call by hand here."
       />
 
       <div className={`rc-live ${live.enabled ? 'on' : ''}`}>
@@ -68,8 +61,8 @@ export default function ReminderCalls() {
           <b>{live.enabled && live.phone ? 'Live demo calls are on' : 'Live demo calls are off'}</b>
           <p>
             {live.enabled && live.phone
-              ? `Reminder calls for ${livePatient ? fullName(livePatient) : 'the chosen patient'} ring ${live.phone} for real through the AI voice agent. Everyone else gets a simulated call.`
-              : 'All reminder calls are simulated. Turn on live calls in Settings to ring a real phone for one showcase patient.'}
+              ? `Real AI calls ring ${live.phone}. A manual reminder call for ${livePatient ? fullName(livePatient) : 'the showcase patient'} is real; for anyone else it's a simulation that doesn't change their visit.`
+              : 'No real calls are placed. Turn on live calls in Settings to ring a real phone.'}
           </p>
         </div>
         <Btn variant="ghost" size="sm" onClick={() => care.goTo('settings')}>
@@ -79,7 +72,7 @@ export default function ReminderCalls() {
 
       {rows.length === 0 && (
         <SectionCard flush>
-          <EmptyState icon={CalendarClock} title="No upcoming appointments" description="When a visit is booked or moved, its reminder call shows up here." />
+          <EmptyState icon={CalendarClock} title="No upcoming appointments" description="Booked visits show up here with their AI call." />
         </SectionCard>
       )}
 
@@ -105,16 +98,18 @@ export default function ReminderCalls() {
                     </button>
                     <div className="rc-meta">
                       {isLive && <ToneBadge tone="brand">Live call</ToneBadge>}
-                      <ToneBadge tone={TONE[status] || 'neutral'}>{a.reminder?.outcome && status !== 'calling' ? a.reminder.outcome : REMINDER_LABEL[status] || status}</ToneBadge>
+                      {status === 'upcoming' ? (
+                        queuedCall(a, p) ? <ToneBadge tone="brand">AI call at {queuedCall(a, p).callTime}</ToneBadge> : <ToneBadge tone="neutral">No AI call queued</ToneBadge>
+                      ) : (
+                        <ToneBadge tone={TONE[status] || 'neutral'}>{a.reminder?.outcome && status !== 'calling' ? a.reminder.outcome : REMINDER_LABEL[status] || status}</ToneBadge>
+                      )}
                       <small className="muted">
-                        {status === 'scheduled' && `Calls at ${fmtTime(callAt(a))}`}
-                        {status === 'due' && 'Calling shortly'}
                         {status === 'calling' && (isLive ? 'Phone is ringing…' : 'Simulated call in progress')}
                         {['done', 'no-answer', 'failed'].includes(status) && (a.reminder?.error || a.reminder?.note || a.reminder?.at || '')}
                       </small>
                     </div>
                     <div className="row-actions">
-                      <Btn variant={status === 'due' ? 'primary' : 'ghost'} size="sm" disabled={status === 'calling' || isRunning(a.id)} onClick={() => runReminderCall(a, state, dispatch)}>
+                      <Btn variant="ghost" size="sm" disabled={status === 'calling' || isRunning(a.id)} onClick={() => runReminderCall(a, state, dispatch)}>
                         <PhoneCall size={13} /> {['done', 'no-answer', 'failed'].includes(status) ? 'Call again' : 'Call now'}
                       </Btn>
                     </div>

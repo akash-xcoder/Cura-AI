@@ -17,7 +17,7 @@ export default function CallSimulator({ id, onClose }) {
   const scroller = useRef(null);
   // Real call via Bolna
   const [mode, setMode] = useState('sim');
-  const [phone, setPhone] = useState(p?.phone || '');
+  const [phone, setPhone] = useState(p?.phone && p.phone !== '—' ? p.phone : '');
   const [real, setReal] = useState(null); // { executionId, status, transcript[], error }
   const [dialing, setDialing] = useState(false);
 

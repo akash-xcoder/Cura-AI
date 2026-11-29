@@ -78,8 +78,17 @@ function confirmVisit(state, id, source) {
   const p = state.patients.find((x) => x.id === id);
   if (!p) return state;
   const today = todayISO();
-  const date = p.dueDate > today ? p.dueDate : addDays(today, 1);
-  const appts = upsertAppt(state, p, date, 10, 'Confirmed');
+  // Confirming keeps the visit already booked (same date and time); with none, book the due date
+  const existing = state.appts.find((a) => a.patientId === p.id && ACTIVE_APPT(a) && a.date >= today);
+  let appts;
+  let date;
+  if (existing) {
+    date = existing.date;
+    appts = state.appts.map((a) => (a.id === existing.id ? { ...a, status: 'Confirmed' } : a));
+  } else {
+    date = p.dueDate > today ? p.dueDate : addDays(today, 1);
+    appts = upsertAppt(state, p, date, freeStart(state, p, date, 10), 'Confirmed');
+  }
   return updatePatient({ ...state, appts }, id, (x) =>
     addTimeline({ ...x, status: 'Confirmed', dueDate: date }, `Visit confirmed via ${source}`, 'appointment'),
   );
@@ -99,8 +108,9 @@ function base(state, action) {
     case 'ADD_PATIENT': {
       const p = action.patient;
       let appts = state.appts;
-      if (p.gapType === 'Missed Appointment' || p.dueDate >= todayISO()) {
-        appts = [...appts, { id: uid('a'), patientId: p.id, date: p.dueDate, start: 11, duration: 0.5, type: defaultType(p), status: 'Scheduled' }];
+      if (p.dueDate && p.dueDate >= todayISO()) {
+        const start = freeStart({ ...state, patients: [p, ...state.patients] }, p, p.dueDate, 11);
+        appts = [...appts, { id: uid('a'), patientId: p.id, date: p.dueDate, start, duration: 0.5, type: defaultType(p), status: 'Scheduled' }];
       }
       return { ...state, patients: [p, ...state.patients], appts };
     }
@@ -336,7 +346,10 @@ function base(state, action) {
       if (!final || appt.reminder?.status === reminder.status) return s;
       const p = s.patients.find((x) => x.id === appt.patientId);
       if (!p) return s;
-      if (reminder.outcome === 'Confirmed') {
+      if (!reminder.live) {
+        // simulated calls are a demo: log them, never change the visit or create work
+        s = updatePatient(s, p.id, (x) => addTimeline(x, `Simulated reminder call: ${(reminder.outcome || reminder.status).toLowerCase()}`, 'call'));
+      } else if (reminder.outcome === 'Confirmed') {
         s = { ...s, appts: s.appts.map((a) => (a.id === appt.id ? { ...a, status: 'Confirmed' } : a)) };
         s = updatePatient(s, p.id, (x) => addTimeline({ ...x, status: 'Confirmed' }, 'Confirmed the visit on the AI reminder call', 'call'));
       } else {
@@ -408,6 +421,8 @@ function describe(action, prev, next) {
     case 'RESCHEDULE': {
       const when = `${fmtDate(action.date)}, ${fmtHour(action.start)}`;
       if ((action.source || '').startsWith('Dr.')) return ['Doctor', `${action.source} booked ${name(id)} for ${when}`, id];
+      if (action.source === 'care team') return ['Care team', `Rebooked ${name(id)} for ${when}`, id];
+      if (action.source === 'AI voice call') return ['AI agent', `Booked ${name(id)} for ${when} from the AI call`, id];
       return ['Patient', `${name(id)} asked to move the visit to ${when}`, id];
     }
     case 'UPLOAD_LAB':
