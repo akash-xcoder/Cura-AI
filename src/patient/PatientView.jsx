@@ -165,7 +165,6 @@ export default function PatientView({ userMenu }) {
             </article>
           )}
         </section>
-        <p className="pd-demo-note">Heart rate, blood pressure and weekly doses are demo readings, not from a device or your records.</p>
 
         <div className="pd-lower">
           <section className="pd-card pd-panel pd-messages">

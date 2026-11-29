@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, ArrowLeft, Eye, EyeOff, Users, Stethoscope, HeartPulse } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Users, Stethoscope, HeartPulse } from 'lucide-react';
 import { RiErrorWarningLine, RiMailSendLine } from '@remixicon/react';
 import { useAuth } from './AuthProvider';
 import './auth.css';
@@ -319,10 +319,21 @@ export default function AuthPage({ onHome }) {
   );
 }
 
-export function AuthSpinner() {
+// Full-page branded loader: the Cura mark with its heartbeat line drawing itself
+export function AuthSpinner({ label = 'Loading…' }) {
   return (
-    <div className="auth-loading" role="status" aria-label="Loading">
-      <Loader2 size={28} className="auth-spin" />
+    <div className="cura-loader" role="status" aria-live="polite">
+      <div className="cura-loader-mark" aria-hidden="true">
+        <span className="cura-loader-ring" />
+        <span className="cura-loader-ring cura-loader-ring-2" />
+        <svg viewBox="0 0 32 32" width="56" height="56">
+          <rect width="32" height="32" rx="9" fill="#675dff" />
+          <path className="cura-loader-beat" d="M7 17h5l2.5-6 4 11 2.5-5H25" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength="100" />
+        </svg>
+      </div>
+      <b className="cura-loader-brand">Cura AI</b>
+      <span className="cura-loader-label">{label}</span>
+      <span className="cura-loader-bar" aria-hidden="true"><i /></span>
     </div>
   );
 }

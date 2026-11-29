@@ -701,3 +701,96 @@
   }
 }
 
+
+/* ===== Branded full-page loader (session check and clinic data) ===== */
+.cura-loader {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background:
+    radial-gradient(50% 40% at 50% 45%, rgba(255, 255, 255, 0.95), transparent 70%),
+    linear-gradient(180deg, #eef3fb, #e3eaf7);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.cura-loader-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 14px;
+}
+.cura-loader-mark svg {
+  position: relative;
+  border-radius: 16px;
+  box-shadow: 0 14px 30px -10px rgba(103, 93, 255, 0.55), 0 4px 10px rgba(0, 0, 0, 0.06);
+}
+.cura-loader-ring {
+  position: absolute;
+  inset: 28px;
+  border-radius: 24px;
+  border: 2px solid rgba(103, 93, 255, 0.35);
+  animation: cura-ring 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+.cura-loader-ring-2 {
+  animation-delay: 0.9s;
+}
+.cura-loader-beat {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: cura-beat 1.6s ease-in-out infinite;
+}
+.cura-loader-brand {
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1d2433;
+}
+.cura-loader-label {
+  font-size: 0.88rem;
+  color: #687385;
+}
+.cura-loader-bar {
+  position: relative;
+  width: 140px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: rgba(103, 93, 255, 0.14);
+  overflow: hidden;
+}
+.cura-loader-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #675dff, #4f8bff);
+  animation: cura-bar 1.2s ease-in-out infinite;
+}
+@keyframes cura-ring {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes cura-beat {
+  0% { stroke-dashoffset: 100; }
+  55% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+@keyframes cura-bar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cura-loader-ring,
+  .cura-loader-bar i {
+    animation: none;
+  }
+  .cura-loader-beat {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

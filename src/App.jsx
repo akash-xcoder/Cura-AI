@@ -400,10 +400,7 @@ function DataGate({ children }) {
     );
   }
   return (
-    <div className="data-gate" role="status" aria-live="polite">
-      <AuthSpinner />
-      <p className="data-gate-note">Loading clinic data…</p>
-    </div>
+    <AuthSpinner label="Loading clinic data…" />
   );
 }
 
