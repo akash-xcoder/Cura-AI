@@ -8,8 +8,8 @@
 //   GET  /api/bolna?action=status&id=<id>  -> execution status, transcript, extracted data
 //
 // Every request must carry the caller's Supabase session (Authorization: Bearer <access token>) and the
-// caller must be clinic staff (care team or doctor). Calls are only placed to the "live demo" phone
-// number saved in the clinic's settings, so the endpoint can't be used to ring arbitrary numbers.
+// caller must be clinic staff (care team or doctor). Calls are only placed to the verified phone
+// numbers saved in the clinic's settings, so the endpoint can't be used to ring arbitrary numbers.
 
 const BASE = 'https://api.bolna.ai';
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
@@ -106,8 +106,10 @@ async function startCall(body, token) {
   const recipient = toE164(body.phone);
   if (!recipient) throw fail('Enter a valid phone number, e.g. +919876543210', 400);
   const live = await liveCallSettings(token);
-  if (!live.enabled || !live.phone) throw fail('Live demo calls are switched off in Settings', 403);
-  if (toE164(live.phone) !== recipient) throw fail('Real calls can only go to the live demo number set in Settings', 403);
+  // The verified numbers in Settings (the Bolna account can only ring numbers verified there)
+  const allowed = [live.phone, ...(Array.isArray(live.phones) ? live.phones : [])].map(toE164).filter(Boolean);
+  if (!live.enabled || allowed.length === 0) throw fail('Live calls are switched off in Settings', 403);
+  if (!allowed.includes(recipient)) throw fail("This patient's number isn't on the verified list in Settings, so no real call was placed", 403);
   const payload = {
     agent_id: agentId,
     recipient_phone_number: recipient,

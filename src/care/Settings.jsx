@@ -44,7 +44,23 @@ export default function Settings() {
     setF((cur) => (JSON.stringify(cur) === JSON.stringify(prev) ? state.settings : cur));
   }, [state.settings]);
   const dirty = JSON.stringify(f) !== JSON.stringify(state.settings);
-  const livePhoneOk = !live.enabled || /^\+\d{8,15}$/.test((live.phone || '').replace(/\s/g, ''));
+  // Verified numbers real calls may ring (older settings had a single "phone")
+  const phones = Array.isArray(live.phones) ? live.phones : live.phone ? [live.phone] : [];
+  const setPhones = (list) => setLive({ phones: list, phone: list[0] || '' });
+  const [newPhone, setNewPhone] = useState('');
+  const toE164 = (v) => {
+    const d = String(v || '').replace(/[^\d+]/g, '');
+    if (/^\+\d{8,15}$/.test(d)) return d;
+    if (/^\d{10}$/.test(d)) return `+91${d}`;
+    return null;
+  };
+  const addPhone = () => {
+    const n = toE164(newPhone);
+    if (!n || phones.includes(n)) return;
+    setPhones([...phones, n]);
+    setNewPhone('');
+  };
+  const livePhoneOk = !live.enabled || phones.length > 0;
   const valid = f.clinicName.trim() && f.coordinator.trim() && livePhoneOk;
   const sample = state.patients[0];
   // How many patients the rule would hand to the AI agent with the value being edited
@@ -54,7 +70,7 @@ export default function Settings() {
   const save = (e) => {
     e?.preventDefault();
     if (!valid) return;
-    const patch = { ...f, clinicName: f.clinicName.trim(), coordinator: f.coordinator.trim(), clinicPhone: (f.clinicPhone || '').trim(), liveCalls: { ...live, phone: (live.phone || '').replace(/\s/g, '') } };
+    const patch = { ...f, clinicName: f.clinicName.trim(), coordinator: f.coordinator.trim(), clinicPhone: (f.clinicPhone || '').trim(), liveCalls: { ...live, phones, phone: phones[0] || '' } };
     dispatch({ type: 'SET_SETTINGS', patch });
     setF(patch);
     notify('Settings saved');
@@ -176,29 +192,40 @@ export default function Settings() {
         <Row label="Place real calls" hint="Off: no real calls are placed" htmlFor="set-live">
           <Switch.Root id="set-live" checked={!!live.enabled} onCheckedChange={(on) => setLive({ enabled: on })} />
         </Row>
-        <Row label="Showcase patient" hint="For manual calls from the Reminder calls page">
-          <Select value={state.patients.some((p) => p.id === live.patientId) ? live.patientId : ''} onChange={(e) => setLive({ patientId: e.target.value })} aria-label="Showcase patient">
-            <option value="">No patient chosen</option>
-            {state.patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {fullName(p)}
-              </option>
-            ))}
-          </Select>
+        <Row label="Verified phone numbers" hint="Numbers verified in Bolna. Real AI calls only ever go to these; a patient's number must match one of them." htmlFor="set-live-phone">
+          <div className="vp">
+            {phones.length > 0 && (
+              <ul className="vp-list">
+                {phones.map((n) => (
+                  <li key={n}>
+                    <span>{n}</span>
+                    <button type="button" onClick={() => setPhones(phones.filter((x) => x !== n))} aria-label={`Remove ${n}`} title="Remove">×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="vp-add">
+              <input
+                id="set-live-phone"
+                type="tel"
+                inputMode="tel"
+                placeholder="+91 98765 43210"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value.replace(/[^\d+ ]/g, ''))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addPhone();
+                  }
+                }}
+              />
+              <Btn type="button" variant="ghost" size="sm" onClick={addPhone} disabled={!toE164(newPhone)}>Add</Btn>
+            </div>
+          </div>
         </Row>
-        <Row label="Phone to ring" hint="Include the country code, e.g. +919876543210. Real calls only ever go to this number." htmlFor="set-live-phone">
-          <input
-            id="set-live-phone"
-            type="tel"
-            inputMode="tel"
-            placeholder="+91 98765 43210"
-            value={live.phone || ''}
-            onChange={(e) => setLive({ phone: e.target.value.replace(/[^\d+ ]/g, '') })}
-          />
-        </Row>
-        {live.enabled && !/^\+\d{8,15}$/.test((live.phone || '').replace(/\s/g, '')) && (
+        {live.enabled && phones.length === 0 && (
           <p className="small text-red" style={{ margin: '0 16px 12px' }}>
-            Enter the phone number with its country code before saving.
+            Add at least one verified phone number before saving.
           </p>
         )}
       </SectionCard>

@@ -2876,3 +2876,12 @@ button[role='combobox'] > span:first-child {
 .uc-card.uc-card-sent small { color: #9a5a32 !important; }
 
 .uc-btn-close:hover { color: #b91c1c; }
+
+/* Settings: verified phone numbers for real AI calls */
+.vp { display: grid; gap: 8px; justify-items: end; }
+.vp-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vp-list li { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-radius: 999px; background: var(--brand-soft, #f1f0ff); color: var(--ink, #1a1f36); font-size: 0.85rem; font-weight: 600; }
+.vp-list button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(26, 31, 54, 0.08); color: var(--ink-2, #414552); font-size: 0.95rem; line-height: 1; cursor: pointer; }
+.vp-list button:hover { background: #fee2e2; color: #b91c1c; }
+.vp-add { display: flex; gap: 6px; }
+.vp-add input { width: 190px; }
