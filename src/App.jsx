@@ -260,13 +260,24 @@ function Dashboards() {
             <RotateCcw size={16} />
           </button>
           <span className="top-divider" aria-hidden="true" />
-          <button className="top-user" onClick={() => go({ tab: 'settings' })} title="Clinic settings" aria-label={`${userName}, open clinic settings`}>
-            <span className="foot-avatar">{initialsOf(userName)}</span>
-            <span className="top-user-text">
-              <b>{userName}</b>
-              <small>{state.settings.clinicName}</small>
-            </span>
-          </button>
+          {!lockedRole || lockedRole === 'care' ? (
+            <button className="top-user" onClick={() => go({ tab: 'settings' })} title="Clinic settings" aria-label={`${userName}, open clinic settings`}>
+              <span className="foot-avatar">{initialsOf(userName)}</span>
+              <span className="top-user-text">
+                <b>{userName}</b>
+                <small>{state.settings.clinicName}</small>
+              </span>
+            </button>
+          ) : (
+            // Clinic settings live in the care team dashboard, which this account can't open
+            <div className="top-user top-user-static">
+              <span className="foot-avatar">{initialsOf(userName)}</span>
+              <span className="top-user-text">
+                <b>{userName}</b>
+                <small>{state.settings.clinicName}</small>
+              </span>
+            </div>
+          )}
           {authEnabled && (
             <button className="top-icon" onClick={handleSignOut} aria-label="Sign out" title="Sign out">
               <LogOut size={16} />
@@ -278,11 +289,11 @@ function Dashboards() {
 
       <main className="main">
         {role === 'care' && <CareTeam tab={careTab} setTab={setCareTab} openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
-        {role === 'doctor' && <DoctorDashboard />}
+        {role === 'doctor' && <DoctorDashboard openPatient={openPatient} onPatientOpened={clearOpenPatient} />}
         {role === 'patient' && <PatientView userMenu={<UserDock name={userName} clinic={state.settings.clinicName} role={role} setRole={setRole} roles={allowedRoles} onSignOut={authEnabled ? handleSignOut : null} sync={sync} />} />}
       </main>
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} onGo={go} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} onGo={go} role={role} locked={!!lockedRole} />
       <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
       <Toasts />
     </div>

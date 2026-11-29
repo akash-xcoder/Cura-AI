@@ -60,7 +60,9 @@ export const DESTINATIONS = [
   { id: 'help', label: 'Keyboard shortcuts', hint: 'Help', icon: Keyboard, go: { help: true } },
 ];
 
-export function CommandPalette({ open, onClose, onGo }) {
+// role: the dashboard the user is on. locked: true when the account may only use that one
+// dashboard, so search only offers pages it can actually open.
+export function CommandPalette({ open, onClose, onGo, role = 'care', locked = false }) {
   const { state } = useApp();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -75,13 +77,16 @@ export function CommandPalette({ open, onClose, onGo }) {
 
   const items = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const pages = DESTINATIONS.filter((d) => !term || d.label.toLowerCase().includes(term)).map((d) => ({ ...d, group: 'Go to' }));
-    const patients = state.patients
+    const reachable = locked ? DESTINATIONS.filter((d) => d.go.help || d.go.role === role) : DESTINATIONS;
+    const pages = reachable.filter((d) => !term || d.label.toLowerCase().includes(term)).map((d) => ({ ...d, group: 'Go to' }));
+    // Patient accounts never search the clinic's patient list
+    const patientTarget = locked ? (role === 'patient' ? null : role) : 'care';
+    const patients = (patientTarget ? state.patients : [])
       .filter((p) => !term || `${fullName(p)} ${p.condition} ${p.city} ${p.doctor} ${p.phone}`.toLowerCase().includes(term))
       .slice(0, term ? 8 : 5)
-      .map((p) => ({ id: p.id, label: fullName(p), hint: `${p.condition}, ${p.city}`, patient: p, group: 'Patients', go: { role: 'care', patientId: p.id } }));
+      .map((p) => ({ id: p.id, label: fullName(p), hint: `${p.condition}, ${p.city}`, patient: p, group: 'Patients', go: { role: patientTarget, patientId: p.id } }));
     return term ? [...patients, ...pages] : [...pages, ...patients];
-  }, [q, state.patients]);
+  }, [q, state.patients, role, locked]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {

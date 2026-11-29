@@ -2503,3 +2503,8 @@ button[role='combobox'] > span:first-child {
   font-weight: 500;
   cursor: pointer;
 }
+
+/* Profile chip for accounts that can't open clinic settings: not a button */
+.top-user-static:hover {
+  background: transparent;
+}

@@ -22,7 +22,7 @@ function doctorForUser(user) {
   return (n && DOCTORS.find((d) => normName(d.name) === n)?.name) || DOCTORS[0].name;
 }
 
-export default function DoctorDashboard() {
+export default function DoctorDashboard({ openPatient, onPatientOpened }) {
   const { state, dispatch, notify } = useApp();
   const { user } = useAuth();
   // Defaults to the signed-in doctor; the picker still lets anyone switch to another doctor's view
@@ -30,6 +30,12 @@ export default function DoctorDashboard() {
   useEffect(() => setDoctor(doctorForUser(user)), [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [brief, setBrief] = useState(null);
   const [medsFor, setMedsFor] = useState(null); // patient whose medicines are being edited
+  // A patient picked in the search box opens in the quick brief
+  useEffect(() => {
+    if (!openPatient) return;
+    if (state.patients.some((p) => p.id === openPatient)) setBrief(openPatient);
+    onPatientOpened?.();
+  }, [openPatient]); // eslint-disable-line react-hooks/exhaustive-deps
   const doc = DOCTORS.find((d) => d.name === doctor);
   const mine = state.patients.filter((p) => p.doctor === doctor);
   const byId = Object.fromEntries(mine.map((p) => [p.id, p]));
