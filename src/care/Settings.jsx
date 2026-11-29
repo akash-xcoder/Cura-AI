@@ -5,7 +5,6 @@ import { useApp } from '../store/AppContext';
 import { useCare } from './CareTeam';
 import { Btn, Select } from '../components/ui';
 import { fullName } from '../lib/utils';
-import { REMINDER_LEAD_HOURS } from '../lib/reminders';
 import { PageHeader, SectionCard, SectionIcon, ToneBadge } from '../components/kit';
 import { DOCTORS, DEFAULT_SETTINGS } from '../data/seed';
 import { LANGUAGES, whatsappMessage, reminderSignature } from '../lib/callScript';
@@ -168,14 +167,14 @@ export default function Settings() {
 
       <SectionCard
         title="Live demo calls"
-        description={`AI reminder calls go out ${REMINDER_LEAD_HOURS} hours before each appointment. They are simulated, except for one showcase patient, whose reminders ring this phone for real.`}
+        description="When the doctor or care team books a visit, a real AI call goes out 2 minutes before it. Calls only ever ring the phone below, so the patient's number must match it."
         icon={<SectionIcon icon={Radio} />}
         flush
       >
-        <Row label="Place real calls" hint="Off: every reminder call is simulated" htmlFor="set-live">
+        <Row label="Place real calls" hint="Off: no real calls are placed" htmlFor="set-live">
           <Switch.Root id="set-live" checked={!!live.enabled} onCheckedChange={(on) => setLive({ enabled: on })} />
         </Row>
-        <Row label="Showcase patient" hint="Only this patient's reminders become real calls">
+        <Row label="Showcase patient" hint="For manual calls from the Reminder calls page">
           <Select value={live.patientId || ''} onChange={(e) => setLive({ patientId: e.target.value })} aria-label="Showcase patient">
             {state.patients.map((p) => (
               <option key={p.id} value={p.id}>
