@@ -3,6 +3,7 @@ import { makeSeed, DEFAULT_SETTINGS, extraInsights } from '../data/seed';
 import { addDays, todayISO, uid, fullName, nowStamp, fmtDate, fmtHour } from '../lib/utils';
 import { whatsappMessage, taskForCall, reminderSignature } from '../lib/callScript';
 import { supabase } from '../lib/supabase';
+import { MAX_READINGS } from '../lib/vitals';
 import { loadRemote, pushDiff, subscribe, applyRemote, knownFrom, sig } from '../lib/sync';
 
 const VERSION = 4;
@@ -354,6 +355,17 @@ function base(state, action) {
       return updatePatient(state, p.id, (x) => addTimeline({ ...x, medicines: action.medicines }, action.note || `${x.doctor} updated the medicines`, 'note'));
     }
 
+    // Doctor records a heart rate / blood pressure reading; shown on the patient dashboard
+    case 'ADD_VITALS':
+      return updatePatient(state, action.id, (p) => {
+        const list = [...(Array.isArray(p.vitals) ? p.vitals : []), action.reading].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_READINGS);
+        const r = action.reading;
+        const parts = [r.hr ? `heart rate ${r.hr}` : '', r.sys ? `BP ${r.sys}/${r.dia}` : ''].filter(Boolean).join(', ');
+        return addTimeline({ ...p, vitals: list }, `${p.doctor} recorded ${parts}`, 'note');
+      });
+    case 'REMOVE_VITALS':
+      return updatePatient(state, action.id, (p) => ({ ...p, vitals: (p.vitals || []).filter((_, i) => i !== action.index) }));
+
     // Patient ticks a medicine as taken (or not) for a day; one list per date so ticks reset daily
     case 'TOGGLE_MED_TAKEN':
       return updatePatient(state, action.id, (p) => {
@@ -517,6 +529,8 @@ function describe(action, prev, next) {
       const appt = next.appts.find((a) => a.id === action.apptId);
       return appt ? ['AI agent', `${r.live ? 'Real' : 'Simulated'} reminder call to ${name(appt.patientId)}: ${(r.outcome || r.status).toLowerCase()}`, appt.patientId] : null;
     }
+    case 'ADD_VITALS':
+      return ['Doctor', `Recorded vitals for ${name(id)}`, id];
     case 'SET_MEDICINES':
       return ['Doctor', action.note ? `${action.note} for ${name(id)}` : `Updated medicines for ${name(id)}`, id];
     case 'SET_SETTINGS':

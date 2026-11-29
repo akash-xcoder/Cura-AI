@@ -1497,3 +1497,8 @@
 }
 .pd-photo-big { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #f6f8fa; }
 .pd-photo-dose { margin: 10px 0 0; color: var(--ink-3, #687385); text-align: center; }
+
+/* Doctor-recorded readings */
+.pd-stat-space { height: 56px; }
+.pd-stat-empty { margin: 0; color: var(--pd-ink-3, #8792a2); font-size: 0.88rem; line-height: 1.35; }
+.pd-stat-when { display: block; margin-top: 2px; color: var(--pd-ink-3, #8792a2); font-size: 0.74rem; }

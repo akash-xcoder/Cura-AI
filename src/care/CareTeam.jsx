@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, FlaskConical, Gauge } from 'lucide-react';
+import { LayoutDashboard, LineChart, Users, UserPlus, ListChecks, Settings as SettingsIcon, ConciergeBell, CalendarCheck, CalendarDays, Siren, FileBarChart, Route, UserX, Gauge } from 'lucide-react';
 import Overview from './Overview';
 import Analytics from './Analytics';
 import Directory from './Directory';
@@ -12,7 +12,6 @@ import FollowUpCalendar from './pages/FollowUpCalendar';
 import Reports from './pages/Reports';
 import PatientProgress from './pages/PatientProgress';
 import NoShowFollowups from './pages/NoShowFollowups';
-import LabTracker from './pages/LabTracker';
 import DoctorKpis from './pages/DoctorKpis';
 import SeverePatients from './pages/SeverePatients';
 import { useCallResults } from '../lib/callResults';
@@ -33,7 +32,6 @@ export const CARE_TABS = [
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
   { id: 'reception', label: 'Reception', icon: ConciergeBell, page: Reception },
   { id: 'severe', label: 'Red flags & severe', icon: Siren, group: 'Clinical', page: SeverePatients },
-  { id: 'labs', label: 'Lab tracker', icon: FlaskConical, page: LabTracker },
   { id: 'progress', label: 'Patient progress', icon: Route, page: PatientProgress },
   { id: 'analytics', label: 'Call analytics', icon: LineChart, group: 'Insights' },
   { id: 'reports', label: 'Reports', icon: FileBarChart, page: Reports },

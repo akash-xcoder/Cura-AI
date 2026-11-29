@@ -20,3 +20,8 @@ Stock photos shown for a medicine when the doctor has not uploaded one. All are 
 - **Spironolactone**: [File:Spironolacton - 25 mg überzogene Tabletten - Verpackung für Deutschland - Tabletten mit Verpackung.jpg](https://commons.wikimedia.org/wiki/File:Spironolacton_-_25_mg_%C3%BCberzogene_Tabletten_-_Verpackung_f%C3%BCr_Deutschland_-_Tabletten_mit_Verpackung.jpg), Lupus in Saxonia, CC BY-SA 4.0
 - **Tiotropium inhaler**: [File:"Spiriva HandiHaler"-brand dry powder inhaler (open).png](https://commons.wikimedia.org/wiki/File:%22Spiriva_HandiHaler%22-brand_dry_powder_inhaler_(open).png), RonEJ at English Wikipedia, Public domain
 - **Vitamin D3**: [File:Pill Organizer With Vitamins And Medicines.jpg](https://commons.wikimedia.org/wiki/File:Pill_Organizer_With_Vitamins_And_Medicines.jpg), Stevepb, CC0
+
+- **Clopidogrel**: [Plavix 2007-04-19.jpg](https://commons.wikimedia.org/wiki/File:Plavix_2007-04-19.jpg), Trounce, CC BY-SA 2.5
+- **Atorvastatin**: [Atorvastatin40mg.jpg](https://commons.wikimedia.org/wiki/File:Atorvastatin40mg.jpg), Panthro (talk), CC BY-SA 3.0
+- **Metoprolol**: [Metoprolol.jpg](https://commons.wikimedia.org/wiki/File:Metoprolol.jpg), NoGo, CC BY-SA 3.0
+- **Pantoprazole**: [Pantoprazole 20mg.jpg](https://commons.wikimedia.org/wiki/File:Pantoprazole_20mg.jpg), NLM, Public domain

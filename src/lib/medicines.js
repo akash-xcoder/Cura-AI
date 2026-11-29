@@ -32,6 +32,10 @@ export const DOSE_TIMES = ['Morning', 'After breakfast', 'Before breakfast', 'Af
 // Real stock photos (Wikimedia Commons, credits in public/medicines/CREDITS.md) used when the doctor
 // hasn't uploaded a photo of the patient's own strip or box
 const STOCK_PHOTOS = {
+  "Atorvastatin": "/medicines/atorvastatin.webp",
+  "Clopidogrel": "/medicines/clopidogrel.webp",
+  "Metoprolol": "/medicines/metoprolol.webp",
+  "Pantoprazole": "/medicines/pantoprazole.webp",
   "Amlodipine": "/medicines/amlodipine.webp",
   "Aspirin": "/medicines/aspirin.webp",
   "Bisoprolol": "/medicines/bisoprolol.webp",

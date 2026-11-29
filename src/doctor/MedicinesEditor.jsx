@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Pill, Plus, Trash2, Smartphone, Camera, X } from 'lucide-react';
+import { Pill, Plus, Trash2, Smartphone, Camera, X, HeartPulse } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Modal, Avatar, Btn, Select } from '../components/ui';
-import { fullName, patientLine } from '../lib/utils';
+import { fullName, patientLine, todayISO, fmtDate } from '../lib/utils';
+import { patientVitals, checkReading } from '../lib/vitals';
 import { patientMeds, COMMON_MEDICINES, DOSE_TIMES, stockPhoto } from '../lib/medicines';
 import { uploadMedicinePhoto, deleteMedicinePhoto } from '../lib/medicinePhotos';
 import './medicines.css';
@@ -79,7 +80,7 @@ export default function MedicinesEditor({ id, onClose }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Medicines" width={560}>
+    <Modal open onClose={onClose} title="Prescription" width={560}>
       <div className="brief-head">
         <Avatar p={p} size={44} />
         <div>
@@ -93,6 +94,12 @@ export default function MedicinesEditor({ id, onClose }) {
       <p className="med-sync small muted">
         <Smartphone size={14} /> Changes show up straight away in {p.firstName}’s patient app.
       </p>
+
+      <VitalsForm p={p} />
+
+      <h3 className="med-h">
+        <Pill size={15} /> Medicines
+      </h3>
 
       {!prescribed && meds.length > 0 && (
         <p className="med-sync small muted">
@@ -176,5 +183,76 @@ export default function MedicinesEditor({ id, onClose }) {
         </Btn>
       </form>
     </Modal>
+  );
+}
+
+// Heart rate and blood pressure the doctor records at the visit; the patient sees them on their dashboard
+function VitalsForm({ p }) {
+  const { dispatch, notify } = useApp();
+  const [hr, setHr] = useState('');
+  const [sys, setSys] = useState('');
+  const [dia, setDia] = useState('');
+  const [err, setErr] = useState('');
+  const readings = patientVitals(p);
+  const num = (v) => (v === '' ? '' : Number(v));
+
+  const save = (e) => {
+    e.preventDefault();
+    const r = { hr: num(hr), sys: num(sys), dia: num(dia) };
+    const problem = checkReading(r);
+    if (problem) {
+      setErr(problem);
+      return;
+    }
+    const reading = { date: todayISO() };
+    if (r.hr !== '') reading.hr = r.hr;
+    if (r.sys !== '') Object.assign(reading, { sys: r.sys, dia: r.dia });
+    dispatch({ type: 'ADD_VITALS', id: p.id, reading });
+    notify(`Vitals saved for ${p.firstName}`);
+    setHr('');
+    setSys('');
+    setDia('');
+    setErr('');
+  };
+
+  const recent = readings.map((r, i) => ({ ...r, i })).slice(-3).reverse();
+  return (
+    <section className="vit">
+      <h3 className="med-h">
+        <HeartPulse size={15} /> Vitals today
+      </h3>
+      <form className="vit-form" onSubmit={save}>
+        <label className="field">
+          <span>Heart rate (BPM)</span>
+          <input type="number" inputMode="numeric" min="30" max="220" value={hr} onChange={(e) => setHr(e.target.value)} placeholder="e.g. 78" />
+        </label>
+        <div className="field">
+          <span>Blood pressure (mmHg)</span>
+          <div className="vit-bp">
+            <input type="number" inputMode="numeric" min="70" max="250" value={sys} onChange={(e) => setSys(e.target.value)} placeholder="130" aria-label="Top number (systolic)" />
+            <b>/</b>
+            <input type="number" inputMode="numeric" min="40" max="150" value={dia} onChange={(e) => setDia(e.target.value)} placeholder="85" aria-label="Bottom number (diastolic)" />
+          </div>
+        </div>
+        <Btn variant="primary" type="submit" disabled={!hr && !sys && !dia} className="vit-save">
+          Save
+        </Btn>
+      </form>
+      {err && <small className="field-err">{err}</small>}
+      {recent.length > 0 && (
+        <ul className="vit-list">
+          {recent.map((r) => (
+            <li key={`${r.date}-${r.i}`}>
+              <span className="muted">{fmtDate(r.date)}</span>
+              <span>{r.hr ? `${r.hr} BPM` : '—'}</span>
+              <span>{r.sys ? `${r.sys}/${r.dia} mmHg` : '—'}</span>
+              <button type="button" className="med-remove" onClick={() => dispatch({ type: 'REMOVE_VITALS', id: p.id, index: r.i })} aria-label={`Remove the reading from ${fmtDate(r.date)}`} title="Remove">
+                <Trash2 size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

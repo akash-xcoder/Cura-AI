@@ -1,5 +1,6 @@
 import { addDays, todayISO, startOfWeek, uid, fmtDate } from '../lib/utils';
 import { buildCall, whatsappMessage, taskForCall } from '../lib/callScript';
+import { demoVitals } from '../lib/vitals';
 
 export const DEFAULT_SETTINGS = {
   clinicName: 'Sunrise Multispeciality Clinic',
@@ -86,6 +87,8 @@ export function makeSeed() {
         { date: dueDate, text: `${r.gap} due${r.lab ? ` — ${r.lab}` : ''}`, kind: 'due' },
       ],
     };
+
+    p.vitals = demoVitals(p); // readings the doctor recorded at past visits
 
     if (r.wa !== 'Not sent') {
       p.whatsapp.log.push({ from: 'clinic', text: whatsappMessage(p), time: `${fmtDate(dueDate)}, 9:00 am` });

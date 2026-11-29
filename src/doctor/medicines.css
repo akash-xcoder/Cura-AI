@@ -132,3 +132,19 @@
 .med-photo-btn:hover:not(:disabled) { border-color: #675dff; color: #675dff; }
 .med-photo-btn:disabled { opacity: 0.55; cursor: wait; }
 .med-photo-stock img { opacity: 0.92; }
+
+/* Vitals in the prescription window */
+.med-h { display: flex; align-items: center; gap: 6px; margin: 14px 0 8px; font-size: 0.9rem; font-weight: 650; }
+.vit { padding: 2px 0 12px; border-bottom: 1px solid var(--line, #e3e8ee); }
+.vit-form { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 10px; align-items: end; }
+.vit-form .field { margin: 0; }
+.vit-bp { display: flex; align-items: center; gap: 6px; }
+.vit-bp input { min-width: 0; flex: 1; }
+.vit-bp b { color: var(--ink-3, #687385); font-weight: 500; }
+.vit-save { height: 38px; }
+.vit-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.vit-list li { display: grid; grid-template-columns: 90px 1fr 1.3fr auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--bg-2, #f6f8fa); font-size: 0.85rem; }
+@media (max-width: 520px) {
+  .vit-form { grid-template-columns: 1fr 1fr; }
+  .vit-save { grid-column: 1 / -1; }
+}

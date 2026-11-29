@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   HeartPulse, Activity, Pill, Check, Bot, PhoneIncoming, PhoneCall, CalendarDays, Clock,
   Stethoscope, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Siren, MapPin, Globe,
@@ -10,6 +10,7 @@ import { useApp } from '../store/AppContext';
 import { useAuth } from '../auth/AuthProvider';
 import { DOCTORS } from '../data/seed';
 import { patientMeds, medPhoto } from '../lib/medicines';
+import { patientVitals, adherence } from '../lib/vitals';
 import { reminderStatus, callAt, fmtTime, REMINDER_LABEL } from '../lib/reminders';
 import { fullName, fmtLongDate, fmtHour, todayISO, addDays, fmtDate, daysOverdue, TIME_SLOTS } from '../lib/utils';
 import TimePicker from './TimePicker';
@@ -26,7 +27,6 @@ export default function PatientView({ userMenu }) {
   const p = state.patients.find((x) => x.id === pid) || own || state.patients[0];
   const [sheet, setSheet] = useState(false);
   const [photo, setPhoto] = useState(null); // medicine whose photo is open
-  const vitals = useMemo(() => (p ? makeVitals(p) : null), [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) {
     // A patient login with no linked record gets no rows from the database (row-level security)
     return (
@@ -60,6 +60,13 @@ export default function PatientView({ userMenu }) {
   // Ticks live on the patient record (synced, visible to doctors), one list per day so they reset daily
   const takenToday = new Set(p.medsTaken?.[today] || []);
   const takenCount = meds.filter((m) => takenToday.has(m.name)).length;
+  // Readings come from the doctor (recorded at visits); medicines taken from the patient's own ticks
+  const readings = patientVitals(p);
+  const hrList = readings.filter((r) => r.hr).map((r) => r.hr);
+  const bpList = readings.filter((r) => r.sys);
+  const lastBp = bpList.at(-1);
+  const lastHrDate = readings.filter((r) => r.hr).at(-1)?.date;
+  const taken = adherence(p, meds, 7, today);
   const todo = [isOverdue, labPending, next && next.status !== 'Confirmed', meds.length > takenCount].filter(Boolean).length;
 
   const confirm = () => {
@@ -115,16 +122,21 @@ export default function PatientView({ userMenu }) {
           </div>
         )}
 
-        <section className="pd-stats" aria-label="Sample health readings (demo data)" key={p.id}>
+        <section className="pd-stats" aria-label="Your health readings" key={p.id}>
           <article className="pd-card pd-stat">
             <div className="pd-stat-top">
               <span>Heart rate</span>
               <i className="pd-ico pd-ico-violet pd-beat"><HeartPulse size={17} /></i>
             </div>
-            <Sparkline values={vitals.hr} />
-            <p className="pd-num">
-              <CountUp value={vitals.hr.at(-1)} /> <small>BPM</small>
-            </p>
+            {hrList.length > 1 ? <Sparkline values={hrList} /> : <div className="pd-stat-space" />}
+            {hrList.length ? (
+              <p className="pd-num">
+                <CountUp value={hrList.at(-1)} /> <small>BPM</small>
+              </p>
+            ) : (
+              <p className="pd-stat-empty">Your doctor will add this at your visit</p>
+            )}
+            {lastHrDate && <small className="pd-stat-when">Recorded by {p.doctor}, {fmtDate(lastHrDate)}</small>}
           </article>
 
           <article className="pd-card pd-stat">
@@ -132,14 +144,23 @@ export default function PatientView({ userMenu }) {
               <span>Blood pressure</span>
               <i className="pd-ico pd-ico-red"><Activity size={17} /></i>
             </div>
-            <div className="pd-bars" aria-hidden="true">
-              {vitals.sys.map((v, i) => (
-                <span key={i} style={{ height: `${Math.max(18, ((v - 100) / 70) * 100)}%`, animationDelay: `${i * 45}ms` }} className={v >= 140 ? 'hi' : ''} />
-              ))}
-            </div>
-            <p className="pd-num">
-              <CountUp value={vitals.sys.at(-1)} />/<CountUp value={vitals.dia} /> <small>mmHg</small>
-            </p>
+            {bpList.length ? (
+              <div className="pd-bars" aria-hidden="true">
+                {bpList.slice(-14).map((r, i) => (
+                  <span key={i} style={{ height: `${Math.min(100, Math.max(18, ((r.sys - 100) / 70) * 100))}%`, animationDelay: `${i * 45}ms` }} className={r.sys >= 140 ? 'hi' : ''} title={`${r.sys}/${r.dia} on ${fmtDate(r.date)}`} />
+                ))}
+              </div>
+            ) : (
+              <div className="pd-stat-space" />
+            )}
+            {lastBp ? (
+              <p className="pd-num">
+                <CountUp value={lastBp.sys} />/<CountUp value={lastBp.dia} /> <small>mmHg</small>
+              </p>
+            ) : (
+              <p className="pd-stat-empty">Your doctor will add this at your visit</p>
+            )}
+            {lastBp && <small className="pd-stat-when">Recorded by {p.doctor}, {fmtDate(lastBp.date)}</small>}
           </article>
 
           <article className="pd-card pd-stat">
@@ -147,12 +168,17 @@ export default function PatientView({ userMenu }) {
               <span>Medicines taken</span>
               <i className="pd-ico pd-ico-blue"><Pill size={17} /></i>
             </div>
-            <div className="pd-progress" role="progressbar" aria-valuenow={vitals.adherence} aria-valuemin={0} aria-valuemax={100}>
-              <i className="pd-grow" style={{ width: `${vitals.adherence}%` }} />
+            <div className="pd-progress" role="progressbar" aria-valuenow={taken.pct} aria-valuemin={0} aria-valuemax={100}>
+              <i className="pd-grow" style={{ width: `${taken.pct}%` }} />
             </div>
-            <p className="pd-num">
-              <CountUp value={vitals.adherence} />% <small>{Math.round((vitals.adherence / 100) * Math.max(meds.length, 1) * 7)}/{Math.max(meds.length, 1) * 7} doses</small>
-            </p>
+            {meds.length ? (
+              <p className="pd-num">
+                <CountUp value={taken.pct} />% <small>{taken.taken}/{taken.total} doses</small>
+              </p>
+            ) : (
+              <p className="pd-stat-empty">No medicines prescribed yet</p>
+            )}
+            {meds.length > 0 && <small className="pd-stat-when">Last 7 days, from the medicines you tick off</small>}
           </article>
 
           <EmergencyCard p={p} />
@@ -357,19 +383,6 @@ function Sparkline({ values }) {
 }
 
 // Stable demo readings per patient (same patient, same numbers)
-function makeVitals(p) {
-  let seed = [...p.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7);
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  const cardiac = /angioplasty|heart|atrial|hypertension/i.test(p.condition);
-  const hrBase = /atrial/i.test(p.condition) ? 92 : cardiac ? 78 : 72;
-  const hr = Array.from({ length: 12 }, () => Math.round(hrBase + (rnd() - 0.5) * (/atrial/i.test(p.condition) ? 18 : 8)));
-  const sysBase = cardiac ? 138 : 122;
-  const sys = Array.from({ length: 14 }, () => Math.round(sysBase + (rnd() - 0.5) * 22));
-  const dia = Math.round(sys.at(-1) * 0.62);
-  const adherence = Math.round(p.status === 'Overdue' ? 55 + rnd() * 20 : 78 + rnd() * 20);
-  return { hr, sys, dia, adherence };
-}
-
 // The patient record for a signed-in patient, matched on full name (case and spacing ignored)
 function ownPatient(user, patients) {
   const meta = user?.user_metadata;
