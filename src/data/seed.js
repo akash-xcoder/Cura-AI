@@ -39,9 +39,8 @@ const RAW = [
   { f: 'Harish', l: 'Chandra', g: 'Male', age: 73, bg: 'O+', cond: 'COPD with Hypertension', doc: 0, risk: 'Low', gap: 'Overdue Follow-up', due: 2, city: 'Kolkata', area: 'Salt Lake', pin: '700091', wa: 'Not sent', last: 85 },
 ];
 
-function phoneFor(i) {
-  return `+91 98${String(10234567 + i * 731).slice(0, 8)}`;
-}
+// Every demo patient uses the clinic's Bolna-verified test number (WhatsApp and emergency)
+const DEMO_PHONE = '+91 86603 92925';
 
 // A second batch of demo insights. Also added once to demos saved before they existed.
 export function extraInsights() {
@@ -64,8 +63,8 @@ export function makeSeed() {
       gender: r.g,
       age: r.age,
       bloodGroup: r.bg,
-      phone: phoneFor(i),
-      emergency: phoneFor(i + 40),
+      phone: DEMO_PHONE,
+      emergency: DEMO_PHONE,
       doctor: DOCTORS[r.doc].name,
       condition: r.cond,
       risk: r.risk,
