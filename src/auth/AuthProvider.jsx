@@ -51,9 +51,9 @@ export function AuthProvider({ children }) {
     if (!hasSupabase) return;
     // Drop the current page from the URL so the next login uses that user's role landing
     window.history.replaceState(null, '', '/login'); // next person to sign in gets their own landing page
-    const { error } = await supabase.auth.signOut();
-    // Server revoke failed (e.g. offline): still clear the local session so the login page shows
-    if (error) await supabase.auth.signOut({ scope: 'local' });
+    // Sign out this tab only. The default ('global') ends the account's sessions everywhere, so one
+    // person signing out of a shared demo login logged every other tab and computer out mid-task.
+    await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
   const resetPassword = useCallback(async (email) => {
